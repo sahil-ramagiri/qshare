@@ -32,9 +32,9 @@ PORT=8080 python3 main.py
 ---
 
 ## Pages
-
 | URL | Description |
 |-----|-------------|
+| [GitHub Pages](https://sahil-ramagiri.github.io/qshare/) | Live hosted version (auto-deploys from `main`) |
 | `/` | Landing page with Send/Receive mode toggle, offline-ready |
 | `/sender.html` | Standalone sender (QR code generator) |
 | `/receiver.html` | Standalone receiver (QR code scanner + camera) |
