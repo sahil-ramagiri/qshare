@@ -134,7 +134,7 @@ label.sw input:checked + .sw-track + .sw-thumb { left:17px; }
   <div id="qr-area">
     <div id="drop-zone">
       <div style="font-size:11px;color:var(--fg3)">DROP FILE OR CLICK TO SELECT</div>
-      <button class="drop-btn" onclick="document.getElementById('file-input').click()">CHOOSE FILE</button>
+      <button class="drop-btn" id="choose-btn">CHOOSE FILE</button>
       <input type="file" id="file-input">
     </div>
     <div id="qr-display">
@@ -163,6 +163,7 @@ label.sw input:checked + .sw-track + .sw-thumb { left:17px; }
         <button class="btn" id="btn-play" disabled>▶ PLAY</button>
         <button class="btn" id="btn-pause" disabled>⏸ PAUSE</button>
         <button class="btn danger" id="btn-reset" disabled>↺ RESET</button>
+        <button class="btn danger" id="btn-clear" disabled>✕ CLEAR</button>
       </div>
       <div class="lbl-row"><span>SPEED</span><span><b id="fps-val">3</b> FPS</span></div>
       <input type="range" id="fps-slider" min="1" max="10" value="3" step="1">
@@ -315,7 +316,7 @@ async function loadFile(file) {
   document.getElementById('sid-label').textContent = 'SID ' + S.sessionId;
   document.getElementById('s-total').textContent = S.totalChunks;
   document.getElementById('s-file').textContent = file.name + '  ·  ' + fmtSize(file.size);
-  ['btn-play','btn-reset','btn-jump','btn-replay'].forEach(id => document.getElementById(id).disabled=false);
+  ['btn-play','btn-reset','btn-jump','btn-replay','btn-clear'].forEach(id => document.getElementById(id).disabled=false);
   renderQR(0);
 }
 
@@ -340,7 +341,14 @@ function startReplay(chunks) {
 
 // ── Events ────────────────────────────────────────────────────────
 const dz = document.getElementById('drop-zone');
-dz.addEventListener('click', () => document.getElementById('file-input').click());
+dz.addEventListener('click', (e) => {
+  if (e.target.closest('#choose-btn') || e.target.id === 'choose-btn') return;
+  document.getElementById('file-input').click();
+});
+document.getElementById('choose-btn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  document.getElementById('file-input').click();
+});
 dz.addEventListener('dragover', e=>{e.preventDefault();dz.classList.add('drag');});
 dz.addEventListener('dragleave', ()=>dz.classList.remove('drag'));
 dz.addEventListener('drop', e=>{e.preventDefault();dz.classList.remove('drag');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
@@ -372,6 +380,28 @@ document.getElementById('btn-replay-cancel').addEventListener('click', ()=>{
   S.replayMode=false; S.replayQueue=[]; pause();
   document.getElementById('replay-status').style.display='none';
   document.getElementById('btn-replay-cancel').style.display='none';
+});
+document.getElementById('btn-clear').addEventListener('click', ()=>{
+  pause();
+  S.buf=null; S.sessionId=null; S.totalChunks=0;
+  S.sha256=null; S.manifestJson=null; S.current=0;
+  S.replayMode=false; S.replayQueue=[]; S.replayIdx=0;
+  S.cache.clear(); S.qr=null;
+  document.getElementById('drop-zone').style.display='';
+  document.getElementById('qr-display').style.display='none';
+  document.getElementById('qr-canvas').innerHTML='';
+  document.getElementById('progress-fill').style.width='0';
+  document.getElementById('qr-info').textContent='\u2014';
+  document.getElementById('sid-label').textContent='\u2014';
+  document.getElementById('s-chunk').textContent='\u2014';
+  document.getElementById('s-total').textContent='\u2014';
+  document.getElementById('s-eta').textContent='\u2014';
+  document.getElementById('s-rate').textContent='\u2014';
+  document.getElementById('s-file').textContent='\u2014';
+  document.getElementById('replay-status').style.display='none';
+  document.getElementById('btn-replay-cancel').style.display='none';
+  ['btn-play','btn-pause','btn-reset','btn-jump','btn-replay','btn-clear'].forEach(id => document.getElementById(id).disabled=true);
+  document.getElementById('file-input').value='';
 });
 </script>
 </body>

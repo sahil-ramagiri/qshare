@@ -183,6 +183,7 @@ input[type=text]:focus { border-color:var(--fg2); }
     <div class="sect">
       <div class="sect-title">Session</div>
       <div style="font-size:11px;color:var(--fg2)" id="sid-info">awaiting manifest…</div>
+      <button class="btn danger" id="btn-clear" style="margin-top:12px;width:100%">✕ CLEAR</button>
     </div>
 
   </div>
@@ -371,6 +372,33 @@ async function loop() {
 
 document.getElementById('btn-cam').addEventListener('click',()=>{
   startCamera().catch(e=>alert('Camera error: '+e.message));
+});
+
+document.getElementById('btn-clear').addEventListener('click', ()=>{
+  R.scanning=false;
+  cancelAnimationFrame(R.raf);
+  const vid=document.getElementById('video');
+  if(vid.srcObject){vid.srcObject.getTracks().forEach(t=>t.stop());vid.srcObject=null;}
+  R.sessionId=null; R.totalChunks=0; R.manifest=null;
+  R.chunks={}; R.received=0; R.dupes=0;
+  R.bytesRx=0; R.lastRateTs=null; R.lastRateBytes=0; R.rate=0;
+  document.getElementById('pct').textContent='0%';
+  document.getElementById('prog-fill').style.width='0';
+  document.getElementById('prog-sub').textContent='waiting for manifest\u2026';
+  document.getElementById('s-recv').textContent='0';
+  document.getElementById('s-total').textContent='\u2014';
+  document.getElementById('s-missing').textContent='\u2014';
+  document.getElementById('s-dupe').textContent='0';
+  document.getElementById('s-rate').textContent='\u2014';
+  document.getElementById('s-eta').textContent='\u2014';
+  document.getElementById('missing-box').textContent='none';
+  document.getElementById('sid-info').textContent='awaiting manifest\u2026';
+  document.getElementById('complete').style.display='none';
+  document.getElementById('upload-status').style.display='none';
+  document.getElementById('start-prompt').style.display='';
+  document.getElementById('err-log').style.display='none';
+  document.getElementById('scan-dot').className='';
+  document.getElementById('scan-label').textContent='idle';
 });
 
 // Auto-start attempt
