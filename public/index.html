@@ -1,892 +1,1534 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>qshare</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0f0f0f">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<style>
-* { margin:0; padding:0; box-sizing:border-box; }
-:root {
-  --bg:#0f0f0f; --panel:#1a1a1a; --border:#2e2e2e;
-  --fg:#ffffff; --fg2:#999; --fg3:#555;
-  --green:#4ade80; --red:#f87171; --amber:#fbbf24;
-  --mono:'JetBrains Mono', monospace;
-}
-html, body { height:100%; background:var(--bg); color:var(--fg); font-family:var(--mono); }
-body { display:flex; flex-direction:column; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>qshare</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f0f0f">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
-/* ── Header ─────────────────────────────── */
-header {
-  display:flex; align-items:center; gap:16px;
-  padding:10px 20px; border-bottom:1px solid var(--border);
-  background:var(--panel); flex-shrink:0;
-}
-.logo { font-size:15px; font-weight:600; letter-spacing:3px; color:var(--fg2); }
-.logo b { color:var(--fg); }
-.tag { font-size:10px; padding:2px 7px; border:1px solid var(--border); color:var(--fg3); border-radius:2px; }
+    :root {
+      --bg: #0f0f0f;
+      --panel: #1a1a1a;
+      --border: #2e2e2e;
+      --fg: #ffffff;
+      --fg2: #999;
+      --fg3: #555;
+      --green: #4ade80;
+      --red: #f87171;
+      --amber: #fbbf24;
+      --mono: 'JetBrains Mono', monospace;
+    }
 
-/* ── Hero ───────────────────────────────── */
-#hero {
-  display:flex; flex-direction:column; align-items:center;
-  padding:32px 20px 16px; text-align:center; flex-shrink:0;
-}
-.hero-title { font-size:20px; font-weight:600; letter-spacing:4px; color:var(--fg); margin-bottom:10px; }
-.hero-desc { font-size:12px; color:var(--fg2); max-width:520px; line-height:1.8; }
-.hero-offline { font-size:11px; color:var(--green); margin-top:8px; letter-spacing:1px; }
+    html,
+    body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--mono);
+    }
 
-/* ── Download ───────────────────────────── */
-#download-bar {
-  display:flex; justify-content:center; padding:8px 20px 16px; flex-shrink:0;
-}
-.dl-link {
-  font-family:var(--mono); font-size:11px; color:var(--fg2);
-  text-decoration:none; border:1px solid var(--border); padding:6px 16px;
-  letter-spacing:1px; display:inline-flex; align-items:center; gap:8px;
-  transition: border-color .2s, color .2s;
-}
-.dl-link:hover { border-color:var(--fg2); color:var(--fg); }
-.dl-link svg { width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+    body {
+      display: flex;
+      flex-direction: column;
+    }
 
-/* ── Mode Buttons ───────────────────────── */
-#mode-bar {
-  display:flex; justify-content:center; gap:12px; padding:0 20px 20px; flex-shrink:0;
-}
-.mode-btn {
-  font-family:var(--mono); font-size:12px; padding:10px 32px;
-  background:transparent; border:1px solid var(--border);
-  color:var(--fg2); cursor:pointer; letter-spacing:2px;
-  transition: border-color .2s, color .2s, background .2s;
-  display:inline-flex; align-items:center; gap:8px;
-}
-.mode-btn:hover { border-color:var(--fg2); color:var(--fg); }
-.mode-btn.active { border-color:var(--fg); color:var(--fg); background:rgba(255,255,255,.04); }
-.mode-btn svg { width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+    /* ── Header ─────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      flex-shrink: 0;
+    }
 
-/* ── Common Area ────────────────────────── */
-#common-area {
-  flex:1; display:flex; overflow:hidden; position:relative;
-  border-top:1px solid var(--border);
-}
-#common-area.fullscreen {
-  position:fixed; inset:0; z-index:100; border-top:none;
-}
+    .logo {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      color: var(--fg2);
+    }
 
-/* ── Fullscreen toggle ──────────────────── */
-.fs-btn {
-  position:absolute; top:8px; right:8px; z-index:10;
-  background:var(--panel); border:1px solid var(--border);
-  color:var(--fg2); cursor:pointer; padding:6px;
-  display:flex; align-items:center; justify-content:center;
-  transition: border-color .2s, color .2s;
-}
-.fs-btn:hover { border-color:var(--fg2); color:var(--fg); }
-.fs-btn svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+    .logo b {
+      color: var(--fg);
+    }
 
-/* ── Panels ─────────────────────────────── */
-#sender-panel, #receiver-panel { display:none; flex:1; overflow:hidden; }
-#sender-panel.active, #receiver-panel.active { display:flex; }
+    .tag {
+      font-size: 10px;
+      padding: 2px 7px;
+      border: 1px solid var(--border);
+      color: var(--fg3);
+      border-radius: 2px;
+    }
 
-/* ── Sender Layout ──────────────────────── */
-#sender-panel { flex-direction:row; }
-#send-qr-area {
-  flex:1; display:flex; align-items:center; justify-content:center;
-  background:#000; position:relative;
-}
-#send-drop-zone {
-  display:flex; flex-direction:column; align-items:center; gap:12px;
-  cursor:pointer; user-select:none;
-}
-#send-drop-zone.drag { opacity:.6; }
-.drop-hint { font-size:13px; color:var(--fg3); }
-.drop-btn {
-  font-family:var(--mono); font-size:12px; padding:9px 20px;
-  background:transparent; border:1px solid var(--border); color:var(--fg2);
-  cursor:pointer; letter-spacing:1px;
-}
-.drop-btn:hover { border-color:var(--fg2); color:var(--fg); }
-#send-file-input { display:none; }
-#send-qr-display { display:none; flex-direction:column; align-items:center; gap:12px; }
-#send-qr-box { padding:16px; background:#fff; }
-#send-qr-box canvas, #send-qr-box img { display:block; }
-#send-qr-info { font-size:11px; color:var(--fg3); text-align:center; line-height:1.8; }
-#send-progress-wrap { width:100%; max-width:320px; height:2px; background:var(--border); }
-#send-progress-fill { height:100%; background:var(--fg); width:0; }
+    /* ── Hero ───────────────────────────────── */
+    #hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 20px 16px;
+      text-align: center;
+      flex-shrink: 0;
+    }
 
-/* ── Sender Sidebar ─────────────────────── */
-#send-sidebar {
-  width:280px; flex-shrink:0;
-  border-left:1px solid var(--border);
-  display:flex; flex-direction:column; overflow-y:auto;
-  background:var(--panel);
-}
+    .hero-title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 4px;
+      color: var(--fg);
+      margin-bottom: 10px;
+    }
 
-/* ── Receiver Layout ────────────────────── */
-#receiver-panel { flex-direction:row; }
-#recv-cam-area {
-  flex:1; position:relative; background:#000;
-  display:flex; align-items:center; justify-content:center;
-}
-#recv-video { width:100%; height:100%; object-fit:cover; }
-#recv-scan-canvas { display:none; }
-#recv-scan-overlay {
-  position:absolute; inset:0; pointer-events:none;
-  display:flex; align-items:center; justify-content:center;
-}
-.frame { width:min(50vw,50vh); height:min(50vw,50vh); position:relative; }
-.frame::before, .frame::after,
-.frame .c2::before, .frame .c2::after {
-  content:''; position:absolute; width:20px; height:20px; border-color:var(--fg); border-style:solid;
-}
-.frame::before { top:0; left:0; border-width:2px 0 0 2px; }
-.frame::after  { top:0; right:0; border-width:2px 2px 0 0; }
-.frame .c2::before { bottom:0; left:0; border-width:0 0 2px 2px; }
-.frame .c2::after  { bottom:0; right:0; border-width:0 2px 2px 0; }
-#recv-start-prompt {
-  position:absolute; inset:0; display:flex; flex-direction:column;
-  align-items:center; justify-content:center; gap:14px; background:var(--bg);
-}
-#recv-complete {
-  position:absolute; inset:0; display:none; flex-direction:column;
-  align-items:center; justify-content:center; gap:16px; background:rgba(0,0,0,.92);
-}
-.complete-title { font-size:18px; font-weight:600; color:var(--green); letter-spacing:2px; }
-.sha { font-size:10px; color:var(--fg3); word-break:break-all; max-width:300px; text-align:center; }
+    .hero-desc {
+      font-size: 12px;
+      color: var(--fg2);
+      max-width: 520px;
+      line-height: 1.8;
+    }
 
-/* ── Receiver Sidebar ───────────────────── */
-#recv-sidebar {
-  width:280px; flex-shrink:0; border-left:1px solid var(--border);
-  display:flex; flex-direction:column; overflow-y:auto; background:var(--panel);
-}
+    .hero-offline {
+      font-size: 11px;
+      color: var(--green);
+      margin-top: 8px;
+      letter-spacing: 1px;
+    }
 
-/* ── Shared ─────────────────────────────── */
-.sect { padding:16px; border-bottom:1px solid var(--border); }
-.sect-title { font-size:9px; letter-spacing:2px; color:var(--fg3); text-transform:uppercase; margin-bottom:12px; }
-.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--border); border:1px solid var(--border); }
-.stat { background:var(--bg); padding:10px; }
-.stat-v { font-size:16px; font-weight:600; color:var(--fg); }
-.stat-v.ok { color:var(--green); }
-.stat-v.warn { color:var(--amber); }
-.stat-v.err { color:var(--red); }
-.stat-l { font-size:9px; color:var(--fg3); margin-top:2px; letter-spacing:1px; text-transform:uppercase; }
-.row { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
-.btn {
-  font-family:var(--mono); font-size:11px; padding:7px 14px;
-  background:transparent; border:1px solid var(--border);
-  color:var(--fg2); cursor:pointer; letter-spacing:1px;
-  display:inline-flex; align-items:center; gap:6px;
-}
-.btn:hover { border-color:var(--fg2); color:var(--fg); }
-.btn.active { border-color:var(--fg); color:var(--fg); }
-.btn:disabled { opacity:.3; cursor:default; }
-.btn.danger { border-color:var(--red); color:var(--red); }
-.btn.danger:hover { background:rgba(248,113,113,.08); }
-.btn.pri { border-color:var(--fg); color:var(--fg); }
-.btn.pri:hover { background:var(--fg); color:var(--bg); }
-.btn.suc { border-color:var(--green); color:var(--green); }
-.btn.suc:hover { background:var(--green); color:#000; }
-.btn.warn { border-color:var(--amber); color:var(--amber); }
-.btn.warn:hover { background:rgba(251,191,36,.1); }
-.btn svg { width:12px; height:12px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.lbl-row { display:flex; justify-content:space-between; font-size:11px; color:var(--fg2); margin-bottom:6px; }
-.lbl-row b { color:var(--fg); }
-input[type=range] { width:100%; accent-color:var(--fg); cursor:pointer; margin-bottom:12px; }
-select {
-  width:100%; background:var(--bg); border:1px solid var(--border);
-  color:var(--fg2); font-family:var(--mono); font-size:11px;
-  padding:7px; cursor:pointer;
-}
-select:focus { outline:none; border-color:var(--fg2); }
-.inline-row { display:flex; gap:6px; }
-input[type=number], input[type=text] {
-  background:var(--bg); border:1px solid var(--border);
-  color:var(--fg); font-family:var(--mono); font-size:12px;
-  padding:7px 9px; flex:1; outline:none;
-}
-input[type=number]:focus, input[type=text]:focus { border-color:var(--fg2); }
-.hint { font-size:10px; color:var(--fg3); margin-top:4px; line-height:1.5; }
-.replay-status { font-size:11px; color:var(--amber); margin-top:8px; display:none; }
-.toggle-row { display:flex; align-items:center; justify-content:space-between; font-size:11px; color:var(--fg2); }
-label.sw { position:relative; display:inline-block; width:32px; height:18px; cursor:pointer; }
-label.sw input { display:none; }
-.sw-track { position:absolute; inset:0; background:var(--border); border-radius:9px; transition:.2s; }
-label.sw input:checked + .sw-track { background:var(--fg2); }
-.sw-thumb { position:absolute; width:12px; height:12px; background:var(--fg); border-radius:50%; top:3px; left:3px; transition:.2s; }
-label.sw input:checked + .sw-track + .sw-thumb { left:17px; }
-.prog-wrap { height:2px; background:var(--border); margin-bottom:8px; }
-.prog-fill { height:100%; background:var(--fg); width:0; transition:width .4s; }
-.prog-pct { font-size:20px; font-weight:600; color:var(--fg); }
-.missing-box {
-  background:var(--bg); border:1px solid var(--border);
-  padding:10px; font-size:11px; color:var(--red);
-  max-height:120px; overflow-y:auto; line-height:2;
-  margin-bottom:8px; word-break:break-all;
-}
+    /* ── Download ───────────────────────────── */
+    #download-bar {
+      display: flex;
+      justify-content: center;
+      padding: 8px 20px 16px;
+      flex-shrink: 0;
+    }
 
-/* ── No-select prompt ───────────────────── */
-#no-mode-msg {
-  flex:1; display:flex; align-items:center; justify-content:center;
-  color:var(--fg3); font-size:12px; letter-spacing:1px;
-}
+    .dl-link {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--fg2);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      padding: 6px 16px;
+      letter-spacing: 1px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: border-color .2s, color .2s;
+    }
 
-/* ── Responsive ─────────────────────────── */
-@media (max-width:700px) {
-  #send-sidebar, #recv-sidebar { width:100%; border-left:none; border-top:1px solid var(--border); }
-  #sender-panel, #receiver-panel { flex-direction:column; }
-}
-</style>
+    .dl-link:hover {
+      border-color: var(--fg2);
+      color: var(--fg);
+    }
+
+    .dl-link svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ── Mode Buttons ───────────────────────── */
+    #mode-bar {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      padding: 0 20px 20px;
+      flex-shrink: 0;
+    }
+
+    .mode-btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 10px 32px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--fg2);
+      cursor: pointer;
+      letter-spacing: 2px;
+      transition: border-color .2s, color .2s, background .2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-btn:hover {
+      border-color: var(--fg2);
+      color: var(--fg);
+    }
+
+    .mode-btn.active {
+      border-color: var(--fg);
+      color: var(--fg);
+      background: rgba(255, 255, 255, .04);
+    }
+
+    .mode-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ── Common Area ────────────────────────── */
+    #common-area {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+      border-top: 1px solid var(--border);
+    }
+
+    #common-area.fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      border-top: none;
+    }
+
+    /* ── Fullscreen toggle ──────────────────── */
+    .fs-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 10;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--fg2);
+      cursor: pointer;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color .2s, color .2s;
+    }
+
+    .fs-btn:hover {
+      border-color: var(--fg2);
+      color: var(--fg);
+    }
+
+    .fs-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ── Panels ─────────────────────────────── */
+    #sender-panel,
+    #receiver-panel {
+      display: none;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    #sender-panel.active,
+    #receiver-panel.active {
+      display: flex;
+    }
+
+    /* ── Sender Layout ──────────────────────── */
+    #sender-panel {
+      flex-direction: row;
+    }
+
+    #send-qr-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      position: relative;
+    }
+
+    #send-drop-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    #send-drop-zone.drag {
+      opacity: .6;
+    }
+
+    .drop-hint {
+      font-size: 13px;
+      color: var(--fg3);
+    }
+
+    .drop-btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 9px 20px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--fg2);
+      cursor: pointer;
+      letter-spacing: 1px;
+    }
+
+    .drop-btn:hover {
+      border-color: var(--fg2);
+      color: var(--fg);
+    }
+
+    #send-file-input {
+      display: none;
+    }
+
+    #send-qr-display {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #send-qr-box {
+      padding: 16px;
+      background: #fff;
+    }
+
+    #send-qr-box canvas,
+    #send-qr-box img {
+      display: block;
+    }
+
+    #send-qr-info {
+      font-size: 11px;
+      color: var(--fg3);
+      text-align: center;
+      line-height: 1.8;
+    }
+
+    #send-progress-wrap {
+      width: 100%;
+      max-width: 320px;
+      height: 2px;
+      background: var(--border);
+    }
+
+    #send-progress-fill {
+      height: 100%;
+      background: var(--fg);
+      width: 0;
+    }
+
+    /* ── Sender Sidebar ─────────────────────── */
+    #send-sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      background: var(--panel);
+    }
+
+    /* ── Receiver Layout ────────────────────── */
+    #receiver-panel {
+      flex-direction: row;
+    }
+
+    #recv-cam-area {
+      flex: 1;
+      position: relative;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #recv-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    #recv-scan-canvas {
+      display: none;
+    }
+
+    #recv-scan-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .frame {
+      width: min(50vw, 50vh);
+      height: min(50vw, 50vh);
+      position: relative;
+    }
+
+    .frame::before,
+    .frame::after,
+    .frame .c2::before,
+    .frame .c2::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-color: var(--fg);
+      border-style: solid;
+    }
+
+    .frame::before {
+      top: 0;
+      left: 0;
+      border-width: 2px 0 0 2px;
+    }
+
+    .frame::after {
+      top: 0;
+      right: 0;
+      border-width: 2px 2px 0 0;
+    }
+
+    .frame .c2::before {
+      bottom: 0;
+      left: 0;
+      border-width: 0 0 2px 2px;
+    }
+
+    .frame .c2::after {
+      bottom: 0;
+      right: 0;
+      border-width: 0 2px 2px 0;
+    }
+
+    #recv-start-prompt {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: var(--bg);
+    }
+
+    #recv-complete {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: rgba(0, 0, 0, .92);
+    }
+
+    .complete-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--green);
+      letter-spacing: 2px;
+    }
+
+    .sha {
+      font-size: 10px;
+      color: var(--fg3);
+      word-break: break-all;
+      max-width: 300px;
+      text-align: center;
+    }
+
+    /* ── Receiver Sidebar ───────────────────── */
+    #recv-sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      background: var(--panel);
+    }
+
+    /* ── Shared ─────────────────────────────── */
+    .sect {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sect-title {
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--fg3);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+    }
+
+    .stat {
+      background: var(--bg);
+      padding: 10px;
+    }
+
+    .stat-v {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--fg);
+    }
+
+    .stat-v.ok {
+      color: var(--green);
+    }
+
+    .stat-v.warn {
+      color: var(--amber);
+    }
+
+    .stat-v.err {
+      color: var(--red);
+    }
+
+    .stat-l {
+      font-size: 9px;
+      color: var(--fg3);
+      margin-top: 2px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 7px 14px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--fg2);
+      cursor: pointer;
+      letter-spacing: 1px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      border-color: var(--fg2);
+      color: var(--fg);
+    }
+
+    .btn.active {
+      border-color: var(--fg);
+      color: var(--fg);
+    }
+
+    .btn:disabled {
+      opacity: .3;
+      cursor: default;
+    }
+
+    .btn.danger {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .btn.danger:hover {
+      background: rgba(248, 113, 113, .08);
+    }
+
+    .btn.pri {
+      border-color: var(--fg);
+      color: var(--fg);
+    }
+
+    .btn.pri:hover {
+      background: var(--fg);
+      color: var(--bg);
+    }
+
+    .btn.suc {
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .btn.suc:hover {
+      background: var(--green);
+      color: #000;
+    }
+
+    .btn.warn {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .btn.warn:hover {
+      background: rgba(251, 191, 36, .1);
+    }
+
+    .btn svg {
+      width: 12px;
+      height: 12px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .lbl-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--fg2);
+      margin-bottom: 6px;
+    }
+
+    .lbl-row b {
+      color: var(--fg);
+    }
+
+    input[type=range] {
+      width: 100%;
+      accent-color: var(--fg);
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+
+    select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--fg2);
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 7px;
+      cursor: pointer;
+    }
+
+    select:focus {
+      outline: none;
+      border-color: var(--fg2);
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    input[type=number],
+    input[type=text] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 7px 9px;
+      flex: 1;
+      outline: none;
+    }
+
+    input[type=number]:focus,
+    input[type=text]:focus {
+      border-color: var(--fg2);
+    }
+
+    .hint {
+      font-size: 10px;
+      color: var(--fg3);
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    .replay-status {
+      font-size: 11px;
+      color: var(--amber);
+      margin-top: 8px;
+      display: none;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--fg2);
+    }
+
+    label.sw {
+      position: relative;
+      display: inline-block;
+      width: 32px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    label.sw input {
+      display: none;
+    }
+
+    .sw-track {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 9px;
+      transition: .2s;
+    }
+
+    label.sw input:checked+.sw-track {
+      background: var(--fg2);
+    }
+
+    .sw-thumb {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: var(--fg);
+      border-radius: 50%;
+      top: 3px;
+      left: 3px;
+      transition: .2s;
+    }
+
+    label.sw input:checked+.sw-track+.sw-thumb {
+      left: 17px;
+    }
+
+    .prog-wrap {
+      height: 2px;
+      background: var(--border);
+      margin-bottom: 8px;
+    }
+
+    .prog-fill {
+      height: 100%;
+      background: var(--fg);
+      width: 0;
+      transition: width .4s;
+    }
+
+    .prog-pct {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--fg);
+    }
+
+    .missing-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 10px;
+      font-size: 11px;
+      color: var(--red);
+      max-height: 120px;
+      overflow-y: auto;
+      line-height: 2;
+      margin-bottom: 8px;
+      word-break: break-all;
+    }
+
+    /* ── No-select prompt ───────────────────── */
+    #no-mode-msg {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--fg3);
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+
+    /* ── Responsive ─────────────────────────── */
+    @media (max-width:700px) {
+
+      #send-sidebar,
+      #recv-sidebar {
+        width: 100%;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+
+      #sender-panel,
+      #receiver-panel {
+        flex-direction: column;
+      }
+    }
+  </style>
 </head>
+
 <body>
 
-<!-- ═══ Header ═══ -->
-<header id="page-header">
-  <span class="logo"><b>q</b>share</span>
-  <span class="tag" id="mode-tag">OFFLINE</span>
-</header>
+  <!-- ═══ Header ═══ -->
+  <header id="page-header">
+    <span class="logo"><b>q</b>share</span>
+    <span class="tag" id="mode-tag">OFFLINE</span>
+  </header>
 
-<!-- ═══ Hero ═══ -->
-<section id="hero">
-  <div class="hero-title">qshare</div>
-  <div class="hero-desc">
-    Airgap file transfer via animated QR codes.
-    Send files between devices with no network, no server, no cloud.
-  </div>
-  <div class="hero-offline">
-    Works completely offline &mdash; load once, then disconnect your network and use freely.
-  </div>
-</section>
-
-<!-- ═══ Download ═══ -->
-<div id="download-bar">
-  <a class="dl-link" href="https://github.com/user/qshare/releases/latest/download/qshare.zip" target="_blank" rel="noopener">
-    <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-    DOWNLOAD QSHARE.ZIP
-  </a>
-</div>
-
-<!-- ═══ Mode Buttons ═══ -->
-<div id="mode-bar">
-  <button class="mode-btn" id="btn-mode-send" onclick="setMode('send')">
-    <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-    SEND
-  </button>
-  <button class="mode-btn" id="btn-mode-recv" onclick="setMode('recv')">
-    <svg viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
-    RECEIVE
-  </button>
-</div>
-
-<!-- ═══ Common Area ═══ -->
-<div id="common-area">
-
-  <!-- Fullscreen toggle -->
-  <button class="fs-btn" id="btn-fullscreen" onclick="toggleFullscreen()" title="Toggle fullscreen">
-    <svg id="icon-expand" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-    <svg id="icon-collapse" viewBox="0 0 24 24" style="display:none"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-  </button>
-
-  <!-- No mode selected message -->
-  <div id="no-mode-msg">Select SEND or RECEIVE above to begin</div>
-
-  <!-- ═══ SENDER PANEL ═══ -->
-  <div id="sender-panel">
-    <div id="send-qr-area">
-      <div id="send-drop-zone">
-        <div style="font-size:11px;color:var(--fg3);letter-spacing:1px">DROP FILE OR CLICK TO SELECT</div>
-        <button class="drop-btn" id="send-choose-btn">CHOOSE FILE</button>
-        <input type="file" id="send-file-input">
-      </div>
-      <div id="send-qr-display">
-        <div id="send-qr-box"><div id="send-qr-canvas"></div></div>
-        <div id="send-progress-wrap"><div id="send-progress-fill"></div></div>
-        <div id="send-qr-info">&mdash;</div>
-      </div>
+  <!-- ═══ Hero ═══ -->
+  <section id="hero">
+    <div class="hero-title">qshare</div>
+    <div class="hero-desc">
+      Airgap file transfer via animated QR codes.
+      Send files between devices with no network, no server, no cloud.
     </div>
-    <div id="send-sidebar">
-      <div class="sect">
-        <div class="sect-title">Status</div>
-        <div class="stats-grid">
-          <div class="stat"><div class="stat-v" id="ss-chunk">&mdash;</div><div class="stat-l">Chunk</div></div>
-          <div class="stat"><div class="stat-v" id="ss-total">&mdash;</div><div class="stat-l">Total</div></div>
-          <div class="stat"><div class="stat-v" id="ss-eta">&mdash;</div><div class="stat-l">ETA</div></div>
-          <div class="stat"><div class="stat-v" id="ss-rate">&mdash;</div><div class="stat-l">KB/s</div></div>
-          <div class="stat" style="grid-column:1/-1"><div class="stat-v" id="ss-file" style="font-size:11px;word-break:break-all">&mdash;</div><div class="stat-l">File</div></div>
-        </div>
-      </div>
-      <div class="sect">
-        <div class="sect-title">Playback</div>
-        <div class="row">
-          <button class="btn" id="btn-play" disabled>
-            <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg> PLAY
-          </button>
-          <button class="btn" id="btn-pause" disabled>
-            <svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> PAUSE
-          </button>
-          <button class="btn danger" id="btn-reset" disabled>
-            <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> RESET
-          </button>
-          <button class="btn danger" id="btn-send-clear" disabled>
-            <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> CLEAR
-          </button>
-        </div>
-        <div class="lbl-row"><span>SPEED</span><span><b id="fps-val">3</b> FPS</span></div>
-        <input type="range" id="fps-slider" min="1" max="10" value="3" step="1">
-        <div class="sect-title" style="margin-bottom:6px">CHUNK SIZE</div>
-        <select id="chunk-size" style="margin-bottom:12px">
-          <option value="256">256 B</option>
-          <option value="512">512 B</option>
-          <option value="1024" selected>1024 B (1 KB)</option>
-          <option value="2048">2048 B (2 KB)</option>
-        </select>
-        <div class="toggle-row">
-          <span>LOOP</span>
-          <label class="sw"><input type="checkbox" id="loop-toggle" checked><div class="sw-track"></div><div class="sw-thumb"></div></label>
-        </div>
-      </div>
-      <div class="sect">
-        <div class="sect-title">Jump / Replay</div>
-        <div class="inline-row" style="margin-bottom:6px">
-          <input type="number" id="jump-input" min="0" placeholder="chunk #">
-          <button class="btn" id="btn-jump" disabled>JUMP</button>
-        </div>
-        <div class="hint">Jump to a specific chunk and resume playing from there.</div>
-        <div style="height:12px"></div>
-        <div class="sect-title" style="margin-bottom:6px">Replay chunks</div>
-        <div class="inline-row" style="margin-bottom:4px">
-          <input type="text" id="replay-input" placeholder="5, 12, 30-35">
-          <button class="btn" id="btn-replay" disabled>GO</button>
-        </div>
-        <div class="hint">Comma-separated or ranges. Read missing chunks from the receiver screen.</div>
-        <div class="replay-status" id="replay-status">replay mode</div>
-        <button class="btn danger" id="btn-replay-cancel" style="margin-top:8px;display:none;width:100%">CANCEL REPLAY</button>
-      </div>
+    <div class="hero-offline">
+      Works completely offline &mdash; load once, then disconnect your network and use freely.
     </div>
+  </section>
+
+  <!-- ═══ Download ═══ -->
+  <div id="download-bar">
+    <a class="dl-link" href="https://github.com/sahil-ramagiri/qshare/releases/latest/download/qshare.zip"
+      target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" y1="15" x2="12" y2="3" />
+      </svg>
+      DOWNLOAD QSHARE.ZIP
+    </a>
   </div>
 
-  <!-- ═══ RECEIVER PANEL ═══ -->
-  <div id="receiver-panel">
-    <div id="recv-cam-area">
-      <video id="recv-video" autoplay playsinline muted></video>
-      <canvas id="recv-scan-canvas"></canvas>
-      <div id="recv-scan-overlay"><div class="frame"><div class="c2"></div></div></div>
-
-      <div id="recv-start-prompt">
-        <div id="recv-err-log" style="color:var(--red);font-size:12px;margin-bottom:10px;display:none;background:rgba(248,113,113,.1);padding:8px;border:1px solid var(--red)"></div>
-        <div style="font-size:11px;color:var(--fg3);letter-spacing:2px">POINT CAMERA AT SENDER SCREEN</div>
-        <button class="btn pri" id="btn-cam">START CAMERA</button>
-        <div class="hint" style="max-width:240px;text-align:center;margin-top:8px">
-          Camera requires HTTPS or localhost. Grant permission when prompted.
-        </div>
-      </div>
-
-      <div id="recv-complete">
-        <div class="complete-title">TRANSFER COMPLETE</div>
-        <div id="recv-complete-info" style="font-size:12px;color:var(--fg2)"></div>
-        <div id="recv-sha-display" class="sha"></div>
-        <div class="row" style="margin-top:10px;display:flex;gap:10px">
-          <button class="btn suc" id="btn-recv-download">
-            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            DOWNLOAD LOCAL
-          </button>
-          <button class="btn pri" id="btn-recv-upload">
-            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            UPLOAD TO SERVER
-          </button>
-        </div>
-        <div id="recv-upload-status" style="font-size:11px;color:var(--green);display:none">Uploading...</div>
-      </div>
-    </div>
-    <div id="recv-sidebar">
-      <div class="sect">
-        <div class="sect-title">Progress</div>
-        <div class="prog-pct" id="recv-pct">0%</div>
-        <div style="height:8px"></div>
-        <div class="prog-wrap"><div class="prog-fill" id="recv-prog-fill"></div></div>
-        <div style="font-size:11px;color:var(--fg2)" id="recv-prog-sub">waiting for manifest...</div>
-      </div>
-      <div class="sect">
-        <div class="stats-grid">
-          <div class="stat"><div class="stat-v ok" id="rs-recv">0</div><div class="stat-l">Received</div></div>
-          <div class="stat"><div class="stat-v" id="rs-total">&mdash;</div><div class="stat-l">Total</div></div>
-          <div class="stat"><div class="stat-v warn" id="rs-missing">&mdash;</div><div class="stat-l">Missing</div></div>
-          <div class="stat"><div class="stat-v" id="rs-dupe">0</div><div class="stat-l">Dupes</div></div>
-          <div class="stat"><div class="stat-v" id="rs-rate">&mdash;</div><div class="stat-l">KB/s</div></div>
-          <div class="stat"><div class="stat-v" id="rs-eta">&mdash;</div><div class="stat-l">ETA</div></div>
-        </div>
-      </div>
-      <div class="sect">
-        <div class="sect-title">Missing Chunks</div>
-        <div class="missing-box" id="recv-missing-box">none</div>
-        <div class="hint">Read these chunk numbers and type them on the sender's "Replay chunks" box, then hit GO.</div>
-      </div>
-      <div class="sect">
-        <div class="sect-title">Session</div>
-        <div style="font-size:11px;color:var(--fg2)" id="recv-sid-info">awaiting manifest...</div>
-        <button class="btn danger" id="btn-recv-clear" style="margin-top:12px;width:100%">
-          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> CLEAR
-        </button>
-      </div>
-    </div>
+  <!-- ═══ Mode Buttons ═══ -->
+  <div id="mode-bar">
+    <button class="mode-btn" id="btn-mode-send" onclick="setMode('send')">
+      <svg viewBox="0 0 24 24">
+        <line x1="22" y1="2" x2="11" y2="13" />
+        <polygon points="22 2 15 22 11 13 2 9 22 2" />
+      </svg>
+      SEND
+    </button>
+    <button class="mode-btn" id="btn-mode-recv" onclick="setMode('recv')">
+      <svg viewBox="0 0 24 24">
+        <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+        <path
+          d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+      </svg>
+      RECEIVE
+    </button>
   </div>
 
-</div>
+  <!-- ═══ Common Area ═══ -->
+  <div id="common-area">
 
-<!-- ═══ JS ═══ -->
-<script src="jsQR.js"></script>
-<script>
-// ── Service Worker Registration ──────────────────────────────────
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(function(err) {
-    console.log('SW registration failed:', err);
-  });
-}
+    <!-- Fullscreen toggle -->
+    <button class="fs-btn" id="btn-fullscreen" onclick="toggleFullscreen()" title="Toggle fullscreen">
+      <svg id="icon-expand" viewBox="0 0 24 24">
+        <polyline points="15 3 21 3 21 9" />
+        <polyline points="9 21 3 21 3 15" />
+        <line x1="21" y1="3" x2="14" y2="10" />
+        <line x1="3" y1="21" x2="10" y2="14" />
+      </svg>
+      <svg id="icon-collapse" viewBox="0 0 24 24" style="display:none">
+        <polyline points="4 14 10 14 10 20" />
+        <polyline points="20 10 14 10 14 4" />
+        <line x1="14" y1="10" x2="21" y2="3" />
+        <line x1="3" y1="21" x2="10" y2="14" />
+      </svg>
+    </button>
 
-// ── Util ─────────────────────────────────────────────────────────
-function crc32(b) {
-  var c = 0xFFFFFFFF;
-  for (var i = 0; i < b.length; i++) { c ^= b[i]; for (var j = 0; j < 8; j++) c = (c>>>1)^(c&1?0xEDB88320:0); }
-  return ((c^0xFFFFFFFF)>>>0).toString(16).padStart(8,'0');
-}
-function sha256hex(ab) {
-  return crypto.subtle.digest('SHA-256', ab).then(function(h) {
-    return Array.from(new Uint8Array(h)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
-  });
-}
-function toB64(b) { var s=''; for(var i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s); }
-function fromB64(s) { var b=atob(s),a=new Uint8Array(b.length); for(var i=0;i<b.length;i++) a[i]=b.charCodeAt(i); return a; }
-function fmtSize(n) { return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB'; }
-function fmtTime(s) { if(!isFinite(s)||s<=0) return '\u2014'; return s<60?s.toFixed(0)+'s':Math.floor(s/60)+'m'+(s%60).toFixed(0)+'s'; }
-function randomHex(n) { return Array.from(crypto.getRandomValues(new Uint8Array(n))).map(function(b){return b.toString(16).padStart(2,'0');}).join(''); }
+    <!-- No mode selected message -->
+    <div id="no-mode-msg">Select SEND or RECEIVE above to begin</div>
 
-// ── Mode Switching ───────────────────────────────────────────────
-var currentMode = null;
+    <!-- ═══ SENDER PANEL ═══ -->
+    <div id="sender-panel">
+      <div id="send-qr-area">
+        <div id="send-drop-zone">
+          <div style="font-size:11px;color:var(--fg3);letter-spacing:1px">DROP FILE OR CLICK TO SELECT</div>
+          <button class="drop-btn" id="send-choose-btn">CHOOSE FILE</button>
+          <input type="file" id="send-file-input">
+        </div>
+        <div id="send-qr-display">
+          <div id="send-qr-box">
+            <div id="send-qr-canvas"></div>
+          </div>
+          <div id="send-progress-wrap">
+            <div id="send-progress-fill"></div>
+          </div>
+          <div id="send-qr-info">&mdash;</div>
+        </div>
+      </div>
+      <div id="send-sidebar">
+        <div class="sect">
+          <div class="sect-title">Status</div>
+          <div class="stats-grid">
+            <div class="stat">
+              <div class="stat-v" id="ss-chunk">&mdash;</div>
+              <div class="stat-l">Chunk</div>
+            </div>
+            <div class="stat">
+              <div class="stat-v" id="ss-total">&mdash;</div>
+              <div class="stat-l">Total</div>
+            </div>
+            <div class="stat">
+              <div class="stat-v" id="ss-eta">&mdash;</div>
+              <div class="stat-l">ETA</div>
+            </div>
+            <div class="stat">
+              <div class="stat-v" id="ss-rate">&mdash;</div>
+              <div class="stat-l">KB/s</div>
+            </div>
+            <div class="stat" style="grid-column:1/-1">
+              <div class="stat-v" id="ss-file" style="font-size:11px;word-break:break-all">&mdash;</div>
+              <div class="stat-l">File</div>
+            </div>
+          </div>
+        </div>
+        <div class="sect">
+          <div class="sect-title">Playback</div>
+          <div class="row">
+            <button class="btn" id="btn-play" disabled>
+              <svg viewBox="0 0 24 24">
+                <polygon points="5 3 19 12 5 21 5 3" />
+              </svg> PLAY
+            </button>
+            <button class="btn" id="btn-pause" disabled>
+              <svg viewBox="0 0 24 24">
+                <rect x="6" y="4" width="4" height="16" />
+                <rect x="14" y="4" width="4" height="16" />
+              </svg> PAUSE
+            </button>
+            <button class="btn danger" id="btn-reset" disabled>
+              <svg viewBox="0 0 24 24">
+                <polyline points="1 4 1 10 7 10" />
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+              </svg> RESET
+            </button>
+            <button class="btn danger" id="btn-send-clear" disabled>
+              <svg viewBox="0 0 24 24">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg> CLEAR
+            </button>
+          </div>
+          <div class="lbl-row"><span>SPEED</span><span><b id="fps-val">3</b> FPS</span></div>
+          <input type="range" id="fps-slider" min="1" max="10" value="3" step="1">
+          <div class="sect-title" style="margin-bottom:6px">CHUNK SIZE</div>
+          <select id="chunk-size" style="margin-bottom:12px">
+            <option value="256">256 B</option>
+            <option value="512">512 B</option>
+            <option value="1024" selected>1024 B (1 KB)</option>
+            <option value="2048">2048 B (2 KB)</option>
+          </select>
+          <div class="toggle-row">
+            <span>LOOP</span>
+            <label class="sw"><input type="checkbox" id="loop-toggle" checked>
+              <div class="sw-track"></div>
+              <div class="sw-thumb"></div>
+            </label>
+          </div>
+        </div>
+        <div class="sect">
+          <div class="sect-title">Jump / Replay</div>
+          <div class="inline-row" style="margin-bottom:6px">
+            <input type="number" id="jump-input" min="0" placeholder="chunk #">
+            <button class="btn" id="btn-jump" disabled>JUMP</button>
+          </div>
+          <div class="hint">Jump to a specific chunk and resume playing from there.</div>
+          <div style="height:12px"></div>
+          <div class="sect-title" style="margin-bottom:6px">Replay chunks</div>
+          <div class="inline-row" style="margin-bottom:4px">
+            <input type="text" id="replay-input" placeholder="5, 12, 30-35">
+            <button class="btn" id="btn-replay" disabled>GO</button>
+          </div>
+          <div class="hint">Comma-separated or ranges. Read missing chunks from the receiver screen.</div>
+          <div class="replay-status" id="replay-status">replay mode</div>
+          <button class="btn danger" id="btn-replay-cancel" style="margin-top:8px;display:none;width:100%">CANCEL
+            REPLAY</button>
+        </div>
+      </div>
+    </div>
 
-function setMode(mode) {
-  currentMode = mode;
-  document.getElementById('no-mode-msg').style.display = 'none';
-  document.getElementById('sender-panel').className = mode === 'send' ? 'active' : '';
-  document.getElementById('receiver-panel').className = mode === 'recv' ? 'active' : '';
-  document.getElementById('btn-mode-send').className = 'mode-btn' + (mode === 'send' ? ' active' : '');
-  document.getElementById('btn-mode-recv').className = 'mode-btn' + (mode === 'recv' ? ' active' : '');
-  document.getElementById('mode-tag').textContent = mode === 'send' ? 'SENDER' : 'RECEIVER';
-}
+    <!-- ═══ RECEIVER PANEL ═══ -->
+    <div id="receiver-panel">
+      <div id="recv-cam-area">
+        <video id="recv-video" autoplay playsinline muted></video>
+        <canvas id="recv-scan-canvas"></canvas>
+        <div id="recv-scan-overlay">
+          <div class="frame">
+            <div class="c2"></div>
+          </div>
+        </div>
 
-// ── Fullscreen Toggle ────────────────────────────────────────────
-var isFullscreen = false;
+        <div id="recv-start-prompt">
+          <div id="recv-err-log"
+            style="color:var(--red);font-size:12px;margin-bottom:10px;display:none;background:rgba(248,113,113,.1);padding:8px;border:1px solid var(--red)">
+          </div>
+          <div style="font-size:11px;color:var(--fg3);letter-spacing:2px">POINT CAMERA AT SENDER SCREEN</div>
+          <button class="btn pri" id="btn-cam">START CAMERA</button>
+          <div class="hint" style="max-width:240px;text-align:center;margin-top:8px">
+            Camera requires HTTPS or localhost. Grant permission when prompted.
+          </div>
+        </div>
 
-function toggleFullscreen() {
-  isFullscreen = !isFullscreen;
-  var area = document.getElementById('common-area');
-  var header = document.getElementById('page-header');
-  var hero = document.getElementById('hero');
-  var dlBar = document.getElementById('download-bar');
-  var modeBar = document.getElementById('mode-bar');
+        <div id="recv-complete">
+          <div class="complete-title">TRANSFER COMPLETE</div>
+          <div id="recv-complete-info" style="font-size:12px;color:var(--fg2)"></div>
+          <div id="recv-sha-display" class="sha"></div>
+          <div class="row" style="margin-top:10px;display:flex;gap:10px">
+            <button class="btn suc" id="btn-recv-download">
+              <svg viewBox="0 0 24 24">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              DOWNLOAD LOCAL
+            </button>
+            <button class="btn pri" id="btn-recv-upload">
+              <svg viewBox="0 0 24 24">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              UPLOAD TO SERVER
+            </button>
+          </div>
+          <div id="recv-upload-status" style="font-size:11px;color:var(--green);display:none">Uploading...</div>
+        </div>
+      </div>
+      <div id="recv-sidebar">
+        <div class="sect">
+          <div class="sect-title">Progress</div>
+          <div class="prog-pct" id="recv-pct">0%</div>
+          <div style="height:8px"></div>
+          <div class="prog-wrap">
+            <div class="prog-fill" id="recv-prog-fill"></div>
+          </div>
+          <div style="font-size:11px;color:var(--fg2)" id="recv-prog-sub">waiting for manifest...</div>
+        </div>
+        <div class="sect">
+          <div class="stats-grid">
+            <div class="stat">
+              <div class="stat-v ok" id="rs-recv">0</div>
+              <div class="stat-l">Received</div>
+            </div>
+            <div class="stat">
+              <div class="stat-v" id="rs-total">&mdash;</div>
+              <div class="stat-l">Total</div>
+            </div>
+            <div class="stat">
+              <div class="stat-v warn" id="rs-missing">&mdash;</div>
+              <div class="stat-l">Missing</div>
+            </div>
+            <div class="stat">
+              <div class="stat-v" id="rs-dupe">0</div>
+              <div class="stat-l">Dupes</div>
+            </div>
+            <div class="stat">
+              <div class="stat-v" id="rs-rate">&mdash;</div>
+              <div class="stat-l">KB/s</div>
+            </div>
+            <div class="stat">
+              <div class="stat-v" id="rs-eta">&mdash;</div>
+              <div class="stat-l">ETA</div>
+            </div>
+          </div>
+        </div>
+        <div class="sect">
+          <div class="sect-title">Missing Chunks</div>
+          <div class="missing-box" id="recv-missing-box">none</div>
+          <div class="hint">Read these chunk numbers and type them on the sender's "Replay chunks" box, then hit GO.
+          </div>
+        </div>
+        <div class="sect">
+          <div class="sect-title">Session</div>
+          <div style="font-size:11px;color:var(--fg2)" id="recv-sid-info">awaiting manifest...</div>
+          <button class="btn danger" id="btn-recv-clear" style="margin-top:12px;width:100%">
+            <svg viewBox="0 0 24 24">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg> CLEAR
+          </button>
+        </div>
+      </div>
+    </div>
 
-  if (isFullscreen) {
-    area.classList.add('fullscreen');
-    header.style.display = 'none';
-    hero.style.display = 'none';
-    dlBar.style.display = 'none';
-    modeBar.style.display = 'none';
-    document.getElementById('icon-expand').style.display = 'none';
-    document.getElementById('icon-collapse').style.display = 'block';
-  } else {
-    area.classList.remove('fullscreen');
-    header.style.display = '';
-    hero.style.display = '';
-    dlBar.style.display = '';
-    modeBar.style.display = '';
-    document.getElementById('icon-expand').style.display = 'block';
-    document.getElementById('icon-collapse').style.display = 'none';
-  }
-}
+  </div>
 
-// ══════════════════════════════════════════════════════════════════
-// ── SENDER LOGIC ─────────────────────────────────────────────────
-// ══════════════════════════════════════════════════════════════════
-var S = {
-  buf:null, sessionId:null, totalChunks:0, chunkSize:1024,
-  sha256:null, manifestJson:null, current:0, fps:3,
-  playing:false, loop:true, timer:null, qr:null,
-  replayMode:false, replayQueue:[], replayIdx:0,
-  cache:new Map(), startTime:null
-};
-
-function sendBuildStr(idx) {
-  if (S.cache.has(idx)) return S.cache.get(idx);
-  var payload;
-  if (idx === 0) {
-    payload = new TextEncoder().encode(S.manifestJson);
-  } else {
-    var start = (idx - 1) * S.chunkSize;
-    payload = S.buf.slice(start, Math.min(start + S.chunkSize, S.buf.length));
-  }
-  var s = 'QSHR|' + S.sessionId + '|' + String(idx).padStart(6,'0') + '|' + String(S.totalChunks).padStart(6,'0') + '|' + crc32(payload) + '|' + toB64(payload);
-  if (S.cache.size < 300) S.cache.set(idx, s);
-  return s;
-}
-
-function sendRenderQR(idx) {
-  var content = sendBuildStr(idx);
-  var sz = Math.min(window.innerWidth - 320, window.innerHeight) - 80;
-  var qsize = Math.max(280, Math.min(sz, 600));
-  if (!S.qr) {
-    document.getElementById('send-qr-canvas').innerHTML = '';
-    S.qr = new QRCode(document.getElementById('send-qr-canvas'), {
-      text:content, width:qsize, height:qsize,
-      colorDark:'#000', colorLight:'#fff',
-      correctLevel:QRCode.CorrectLevel.M
-    });
-  } else {
-    S.qr.makeCode(content);
-  }
-  var pct = ((idx+1)/S.totalChunks*100).toFixed(1);
-  document.getElementById('send-progress-fill').style.width = pct+'%';
-  document.getElementById('send-qr-info').textContent = 'chunk '+(idx+1)+' / '+S.totalChunks+'  \u00b7  '+pct+'%';
-  document.getElementById('ss-chunk').textContent = idx+1;
-  document.getElementById('ss-eta').textContent = fmtTime((S.totalChunks-idx)/S.fps);
-  document.getElementById('ss-rate').textContent = ((S.chunkSize*S.fps)/1024).toFixed(2);
-}
-
-function sendTick() {
-  if (S.replayMode) {
-    if (!S.replayQueue.length) return;
-    sendRenderQR(S.replayQueue[S.replayIdx % S.replayQueue.length]);
-    S.replayIdx++;
-  } else {
-    sendRenderQR(S.current);
-    if (++S.current >= S.totalChunks) {
-      if (S.loop) S.current=0; else { sendPause(); return; }
+  <!-- ═══ JS ═══ -->
+  <script src="jsQR.js"></script>
+  <script>
+    // ── Service Worker Registration ──────────────────────────────────
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(function (err) {
+        console.log('SW registration failed:', err);
+      });
     }
-  }
-}
 
-function sendPlay() {
-  if (S.playing || !S.buf) return;
-  S.playing = true; S.startTime = Date.now();
-  S.timer = setInterval(sendTick, 1000/S.fps);
-  document.getElementById('btn-play').disabled = true;
-  document.getElementById('btn-pause').disabled = false;
-}
-function sendPause() {
-  clearInterval(S.timer); S.playing = false;
-  document.getElementById('btn-play').disabled = false;
-  document.getElementById('btn-pause').disabled = true;
-}
-function sendReset() {
-  sendPause(); S.current = 0; S.replayMode = false; S.replayQueue = [];
-  document.getElementById('replay-status').style.display = 'none';
-  document.getElementById('btn-replay-cancel').style.display = 'none';
-  if (S.totalChunks) sendRenderQR(0);
-}
+    // ── Util ─────────────────────────────────────────────────────────
+    function crc32(b) {
+      var c = 0xFFFFFFFF;
+      for (var i = 0; i < b.length; i++) { c ^= b[i]; for (var j = 0; j < 8; j++) c = (c >>> 1) ^ (c & 1 ? 0xEDB88320 : 0); }
+      return ((c ^ 0xFFFFFFFF) >>> 0).toString(16).padStart(8, '0');
+    }
+    function sha256hex(ab) {
+      return crypto.subtle.digest('SHA-256', ab).then(function (h) {
+        return Array.from(new Uint8Array(h)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+      });
+    }
+    function toB64(b) { var s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); }
+    function fromB64(s) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+    function fmtSize(n) { return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB'; }
+    function fmtTime(s) { if (!isFinite(s) || s <= 0) return '\u2014'; return s < 60 ? s.toFixed(0) + 's' : Math.floor(s / 60) + 'm' + (s % 60).toFixed(0) + 's'; }
+    function randomHex(n) { return Array.from(crypto.getRandomValues(new Uint8Array(n))).map(function (b) { return b.toString(16).padStart(2, '0'); }).join(''); }
 
-function sendLoadFile(file) {
-  sendPause();
-  file.arrayBuffer().then(function(ab) {
-    S.buf = new Uint8Array(ab);
-    S.sessionId = randomHex(4);
-    S.chunkSize = parseInt(document.getElementById('chunk-size').value);
-    return sha256hex(S.buf.buffer);
-  }).then(function(hash) {
-    S.sha256 = hash;
-    S.cache.clear(); S.qr = null;
-    var dataChunks = Math.ceil(S.buf.length / S.chunkSize);
-    S.totalChunks = dataChunks + 1;
-    S.manifestJson = JSON.stringify({
-      filename:file.name, size:file.size, sha256:S.sha256,
-      chunk_size:S.chunkSize, total_chunks:S.totalChunks, timestamp:Date.now()
-    });
-    S.current = 0;
-    document.getElementById('send-drop-zone').style.display = 'none';
-    document.getElementById('send-qr-display').style.display = 'flex';
-    document.getElementById('mode-tag').textContent = 'SID ' + S.sessionId;
-    document.getElementById('ss-total').textContent = S.totalChunks;
-    document.getElementById('ss-file').textContent = file.name + '  \u00b7  ' + fmtSize(file.size);
-    ['btn-play','btn-reset','btn-jump','btn-replay','btn-send-clear'].forEach(function(id) { document.getElementById(id).disabled = false; });
-    sendRenderQR(0);
-  });
-}
+    // ── Mode Switching ───────────────────────────────────────────────
+    var currentMode = null;
 
-function sendParseSpec(s) {
-  var out = new Set();
-  s.split(',').forEach(function(p) {
-    var t = p.trim(), r = t.match(/^(\d+)-(\d+)$/);
-    if (r) { for (var i = +r[1]; i <= Math.min(+r[2], S.totalChunks-1); i++) out.add(i); }
-    else if (/^\d+$/.test(t) && +t < S.totalChunks) out.add(+t);
-  });
-  return Array.from(out).sort(function(a,b){return a-b;});
-}
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('no-mode-msg').style.display = 'none';
+      document.getElementById('sender-panel').className = mode === 'send' ? 'active' : '';
+      document.getElementById('receiver-panel').className = mode === 'recv' ? 'active' : '';
+      document.getElementById('btn-mode-send').className = 'mode-btn' + (mode === 'send' ? ' active' : '');
+      document.getElementById('btn-mode-recv').className = 'mode-btn' + (mode === 'recv' ? ' active' : '');
+      document.getElementById('mode-tag').textContent = mode === 'send' ? 'SENDER' : 'RECEIVER';
+    }
 
-function sendStartReplay(chunks) {
-  if (!chunks.length) return;
-  sendPause(); S.replayMode = true; S.replayQueue = chunks; S.replayIdx = 0;
-  document.getElementById('replay-status').style.display = 'block';
-  document.getElementById('replay-status').textContent = 'replaying ' + chunks.length + ' chunk(s)';
-  document.getElementById('btn-replay-cancel').style.display = 'block';
-  sendPlay();
-}
+    // ── Fullscreen Toggle ────────────────────────────────────────────
+    var isFullscreen = false;
 
-// Sender events
-(function() {
-  var dz = document.getElementById('send-drop-zone');
-  dz.addEventListener('click', function(e) {
-    if (e.target.closest('#send-choose-btn') || e.target.id === 'send-choose-btn') return;
-    document.getElementById('send-file-input').click();
-  });
-  document.getElementById('send-choose-btn').addEventListener('click', function(e) {
-    e.stopPropagation();
-    document.getElementById('send-file-input').click();
-  });
-  dz.addEventListener('dragover', function(e) { e.preventDefault(); dz.classList.add('drag'); });
-  dz.addEventListener('dragleave', function() { dz.classList.remove('drag'); });
-  dz.addEventListener('drop', function(e) {
-    e.preventDefault(); dz.classList.remove('drag');
-    if (e.dataTransfer.files[0]) sendLoadFile(e.dataTransfer.files[0]);
-  });
-  document.getElementById('send-file-input').addEventListener('change', function(e) {
-    if (e.target.files[0]) sendLoadFile(e.target.files[0]);
-  });
-  document.getElementById('btn-play').addEventListener('click', sendPlay);
-  document.getElementById('btn-pause').addEventListener('click', sendPause);
-  document.getElementById('btn-reset').addEventListener('click', sendReset);
-  document.getElementById('fps-slider').addEventListener('input', function(e) {
-    S.fps = +e.target.value;
-    document.getElementById('fps-val').textContent = S.fps;
-    if (S.playing) { clearInterval(S.timer); S.timer = setInterval(sendTick, 1000/S.fps); }
-  });
-  document.getElementById('loop-toggle').addEventListener('change', function(e) { S.loop = e.target.checked; });
-  document.getElementById('btn-jump').addEventListener('click', function() {
-    var n = parseInt(document.getElementById('jump-input').value);
-    if (isNaN(n) || n < 0 || n >= S.totalChunks) return;
-    sendPause(); S.replayMode = false; S.current = n; sendRenderQR(n);
-  });
-  document.getElementById('btn-replay').addEventListener('click', function() {
-    var chunks = sendParseSpec(document.getElementById('replay-input').value);
-    sendStartReplay(chunks);
-  });
-  document.getElementById('btn-replay-cancel').addEventListener('click', function() {
-    S.replayMode = false; S.replayQueue = []; sendPause();
-    document.getElementById('replay-status').style.display = 'none';
-    document.getElementById('btn-replay-cancel').style.display = 'none';
-  });
-  document.getElementById('btn-send-clear').addEventListener('click', function() {
-    sendPause();
-    S.buf = null; S.sessionId = null; S.totalChunks = 0;
-    S.sha256 = null; S.manifestJson = null; S.current = 0;
-    S.replayMode = false; S.replayQueue = []; S.replayIdx = 0;
-    S.cache.clear(); S.qr = null;
-    document.getElementById('send-drop-zone').style.display = '';
-    document.getElementById('send-qr-display').style.display = 'none';
-    document.getElementById('send-qr-canvas').innerHTML = '';
-    document.getElementById('send-progress-fill').style.width = '0';
-    document.getElementById('send-qr-info').innerHTML = '\u2014';
-    document.getElementById('mode-tag').textContent = 'SENDER';
-    document.getElementById('ss-chunk').innerHTML = '\u2014';
-    document.getElementById('ss-total').innerHTML = '\u2014';
-    document.getElementById('ss-eta').innerHTML = '\u2014';
-    document.getElementById('ss-rate').innerHTML = '\u2014';
-    document.getElementById('ss-file').innerHTML = '\u2014';
-    document.getElementById('replay-status').style.display = 'none';
-    document.getElementById('btn-replay-cancel').style.display = 'none';
-    ['btn-play','btn-pause','btn-reset','btn-jump','btn-replay','btn-send-clear'].forEach(function(id) { document.getElementById(id).disabled = true; });
-    document.getElementById('send-file-input').value = '';
-  });
-})();
+    function toggleFullscreen() {
+      isFullscreen = !isFullscreen;
+      var area = document.getElementById('common-area');
+      var header = document.getElementById('page-header');
+      var hero = document.getElementById('hero');
+      var dlBar = document.getElementById('download-bar');
+      var modeBar = document.getElementById('mode-bar');
 
-// ══════════════════════════════════════════════════════════════════
-// ── RECEIVER LOGIC ───────────────────────────────────────────────
-// ══════════════════════════════════════════════════════════════════
-var R = {
-  sessionId:null, totalChunks:0, manifest:null,
-  chunks:{}, received:0, dupes:0,
-  bytesRx:0, lastRateTs:null, lastRateBytes:0, rate:0,
-  scanning:false, raf:null
-};
+      if (isFullscreen) {
+        area.classList.add('fullscreen');
+        header.style.display = 'none';
+        hero.style.display = 'none';
+        dlBar.style.display = 'none';
+        modeBar.style.display = 'none';
+        document.getElementById('icon-expand').style.display = 'none';
+        document.getElementById('icon-collapse').style.display = 'block';
+      } else {
+        area.classList.remove('fullscreen');
+        header.style.display = '';
+        hero.style.display = '';
+        dlBar.style.display = '';
+        modeBar.style.display = '';
+        document.getElementById('icon-expand').style.display = 'block';
+        document.getElementById('icon-collapse').style.display = 'none';
+      }
+    }
 
-function recvParseFrame(text) {
-  if (!text.startsWith('QSHR|')) return null;
-  var p = text.split('|');
-  if (p.length < 6) return null;
-  var sid = p[1], idxS = p[2], totalS = p[3], crcVal = p[4], b64 = p[5];
-  var payload = fromB64(b64);
-  if (crc32(payload) !== crcVal) return null;
-  return { sid:sid, idx:parseInt(idxS), total:parseInt(totalS), payload:payload };
-}
+    // ══════════════════════════════════════════════════════════════════
+    // ── SENDER LOGIC ─────────────────────────────────────────────────
+    // ══════════════════════════════════════════════════════════════════
+    var S = {
+      buf: null, sessionId: null, totalChunks: 0, chunkSize: 1024,
+      sha256: null, manifestJson: null, current: 0, fps: 3,
+      playing: false, loop: true, timer: null, qr: null,
+      replayMode: false, replayQueue: [], replayIdx: 0,
+      cache: new Map(), startTime: null
+    };
 
-function recvReceiveChunk(f) {
-  var sid = f.sid, idx = f.idx, total = f.total, payload = f.payload;
-  if (!R.sessionId) {
-    R.sessionId = sid; R.totalChunks = total;
-    R.lastRateTs = Date.now();
-    document.getElementById('recv-sid-info').textContent = 'SID: ' + sid + '  \u00b7  ' + total + ' chunks';
-  } else if (R.sessionId !== sid) return;
-  if (R.chunks[idx] !== undefined) { R.dupes++; recvUpdateUI(idx); return; }
+    function sendBuildStr(idx) {
+      if (S.cache.has(idx)) return S.cache.get(idx);
+      var payload;
+      if (idx === 0) {
+        payload = new TextEncoder().encode(S.manifestJson);
+      } else {
+        var start = (idx - 1) * S.chunkSize;
+        payload = S.buf.slice(start, Math.min(start + S.chunkSize, S.buf.length));
+      }
+      var s = 'QSHR|' + S.sessionId + '|' + String(idx).padStart(6, '0') + '|' + String(S.totalChunks).padStart(6, '0') + '|' + crc32(payload) + '|' + toB64(payload);
+      if (S.cache.size < 300) S.cache.set(idx, s);
+      return s;
+    }
 
-  if (idx === 0) {
-    try {
-      R.manifest = JSON.parse(new TextDecoder().decode(payload));
-      document.getElementById('rs-total').textContent = R.manifest.total_chunks;
-      document.getElementById('recv-prog-sub').textContent = R.manifest.filename + '  \u00b7  ' + fmtSize(R.manifest.size);
-    } catch(e) {}
-  }
-
-  R.chunks[idx] = payload;
-  R.received++;
-  R.bytesRx += payload.length;
-
-  var now = Date.now(), dt = (now - R.lastRateTs) / 1000;
-  if (dt >= 1) { R.rate = (R.bytesRx - R.lastRateBytes) / 1024 / dt; R.lastRateBytes = R.bytesRx; R.lastRateTs = now; }
-
-  recvUpdateUI(idx);
-  if (R.received === R.totalChunks) recvFinalize();
-}
-
-function recvGetMissing() {
-  var m = [];
-  for (var i = 0; i < R.totalChunks; i++) if (R.chunks[i] === undefined) m.push(i);
-  return m;
-}
-
-function recvUpdateUI() {
-  var pct = R.totalChunks ? (R.received / R.totalChunks * 100) : 0;
-  document.getElementById('recv-pct').textContent = pct.toFixed(1) + '%';
-  document.getElementById('recv-prog-fill').style.width = pct + '%';
-  document.getElementById('rs-recv').textContent = R.received;
-  document.getElementById('rs-dupe').textContent = R.dupes;
-  document.getElementById('rs-rate').textContent = R.rate ? R.rate.toFixed(1) : '\u2014';
-  var missing = recvGetMissing();
-  document.getElementById('rs-missing').textContent = missing.length;
-  document.getElementById('recv-missing-box').textContent = missing.length === 0 ? 'none' : missing.slice(0,100).join(', ') + (missing.length > 100 ? '  \u2026' : '');
-  var eta = R.rate > 0 ? missing.length * (R.manifest ? R.manifest.chunk_size : 1024) / 1024 / R.rate : Infinity;
-  document.getElementById('rs-eta').textContent = fmtTime(eta);
-}
-
-function recvFinalize() {
-  R.scanning = false;
-  cancelAnimationFrame(R.raf);
-
-  var parts = [];
-  for (var i = 1; i < R.totalChunks; i++) parts.push(R.chunks[i]);
-  var blob = new Blob(parts);
-  blob.arrayBuffer().then(function(ab) {
-    return sha256hex(ab).then(function(hash) {
-      var ok = R.manifest && hash === R.manifest.sha256;
-      var el = document.getElementById('recv-complete');
-      el.style.display = 'flex';
-      document.getElementById('recv-complete-info').textContent =
-        (R.manifest ? R.manifest.filename : 'file') + '  \u00b7  ' + fmtSize(blob.size) + '  \u00b7  SHA-256 ' + (ok ? 'OK' : 'MISMATCH');
-      document.getElementById('recv-sha-display').textContent = hash;
-
-      var url = URL.createObjectURL(new Blob([ab], {type:'application/octet-stream'}));
-      document.getElementById('btn-recv-download').onclick = function() {
-        var a = document.createElement('a');
-        a.href = url; a.download = R.manifest ? R.manifest.filename : 'received_file'; a.click();
-      };
-
-      document.getElementById('btn-recv-upload').onclick = function() {
-        var status = document.getElementById('recv-upload-status');
-        status.textContent = 'Uploading...';
-        status.style.display = 'block';
-        fetch('/upload', {
-          method: 'POST',
-          headers: { 'X-Filename': R.manifest ? R.manifest.filename : 'received_file' },
-          body: ab
-        }).then(function(response) {
-          if (response.ok) status.textContent = "Upload successful! Check 'received' folder on server.";
-          else status.textContent = 'Upload failed: ' + response.statusText;
-        }).catch(function(e) {
-          status.textContent = 'Upload error: ' + e.message;
+    function sendRenderQR(idx) {
+      var content = sendBuildStr(idx);
+      var sz = Math.min(window.innerWidth - 320, window.innerHeight) - 80;
+      var qsize = Math.max(280, Math.min(sz, 600));
+      if (!S.qr) {
+        document.getElementById('send-qr-canvas').innerHTML = '';
+        S.qr = new QRCode(document.getElementById('send-qr-canvas'), {
+          text: content, width: qsize, height: qsize,
+          colorDark: '#000', colorLight: '#fff',
+          correctLevel: QRCode.CorrectLevel.M
         });
-      };
-    });
-  });
-}
-
-// Camera + scan loop
-function recvStartCamera() {
-  var errEl = document.getElementById('recv-err-log');
-  errEl.style.display = 'none';
-
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    errEl.textContent = 'Camera API unavailable (Insecure context?)';
-    errEl.style.display = 'block';
-    return Promise.reject(new Error('No camera API'));
-  }
-
-  return navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-    .catch(function() {
-      return navigator.mediaDevices.getUserMedia({ video: true });
-    })
-    .then(function(stream) {
-      var vid = document.getElementById('recv-video');
-      vid.srcObject = stream;
-      return vid.play();
-    })
-    .then(function() {
-      document.getElementById('recv-start-prompt').style.display = 'none';
-      R.scanning = true;
-      recvLoop();
-    })
-    .catch(function(e) {
-      errEl.textContent = 'Camera error: ' + e.message;
-      errEl.style.display = 'block';
-      console.error(e);
-    });
-}
-
-function recvLoop() {
-  if (!R.scanning) return;
-  var vid = document.getElementById('recv-video');
-  var cvs = document.getElementById('recv-scan-canvas');
-  if (vid.readyState === vid.HAVE_ENOUGH_DATA && vid.videoWidth > 0) {
-    cvs.width = vid.videoWidth; cvs.height = vid.videoHeight;
-    var ctx = cvs.getContext('2d');
-    ctx.drawImage(vid, 0, 0);
-    var img = ctx.getImageData(0, 0, cvs.width, cvs.height);
-    var result = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-    if (result) {
-      var f = recvParseFrame(result.data);
-      if (f) recvReceiveChunk(f);
+      } else {
+        S.qr.makeCode(content);
+      }
+      var pct = ((idx + 1) / S.totalChunks * 100).toFixed(1);
+      document.getElementById('send-progress-fill').style.width = pct + '%';
+      document.getElementById('send-qr-info').textContent = 'chunk ' + (idx + 1) + ' / ' + S.totalChunks + '  \u00b7  ' + pct + '%';
+      document.getElementById('ss-chunk').textContent = idx + 1;
+      document.getElementById('ss-eta').textContent = fmtTime((S.totalChunks - idx) / S.fps);
+      document.getElementById('ss-rate').textContent = ((S.chunkSize * S.fps) / 1024).toFixed(2);
     }
-  }
-  R.raf = requestAnimationFrame(recvLoop);
-}
 
-document.getElementById('btn-cam').addEventListener('click', function() {
-  recvStartCamera();
-});
+    function sendTick() {
+      if (S.replayMode) {
+        if (!S.replayQueue.length) return;
+        sendRenderQR(S.replayQueue[S.replayIdx % S.replayQueue.length]);
+        S.replayIdx++;
+      } else {
+        sendRenderQR(S.current);
+        if (++S.current >= S.totalChunks) {
+          if (S.loop) S.current = 0; else { sendPause(); return; }
+        }
+      }
+    }
 
-document.getElementById('btn-recv-clear').addEventListener('click', function() {
-  R.scanning = false;
-  cancelAnimationFrame(R.raf);
-  var vid = document.getElementById('recv-video');
-  if (vid.srcObject) {
-    vid.srcObject.getTracks().forEach(function(t) { t.stop(); });
-    vid.srcObject = null;
-  }
-  R.sessionId = null; R.totalChunks = 0; R.manifest = null;
-  R.chunks = {}; R.received = 0; R.dupes = 0;
-  R.bytesRx = 0; R.lastRateTs = null; R.lastRateBytes = 0; R.rate = 0;
-  document.getElementById('recv-pct').textContent = '0%';
-  document.getElementById('recv-prog-fill').style.width = '0';
-  document.getElementById('recv-prog-sub').textContent = 'waiting for manifest...';
-  document.getElementById('rs-recv').textContent = '0';
-  document.getElementById('rs-total').innerHTML = '\u2014';
-  document.getElementById('rs-missing').innerHTML = '\u2014';
-  document.getElementById('rs-dupe').textContent = '0';
-  document.getElementById('rs-rate').innerHTML = '\u2014';
-  document.getElementById('rs-eta').innerHTML = '\u2014';
-  document.getElementById('recv-missing-box').textContent = 'none';
-  document.getElementById('recv-sid-info').textContent = 'awaiting manifest...';
-  document.getElementById('recv-complete').style.display = 'none';
-  document.getElementById('recv-upload-status').style.display = 'none';
-  document.getElementById('recv-start-prompt').style.display = '';
-  document.getElementById('recv-err-log').style.display = 'none';
-});
-</script>
+    function sendPlay() {
+      if (S.playing || !S.buf) return;
+      S.playing = true; S.startTime = Date.now();
+      S.timer = setInterval(sendTick, 1000 / S.fps);
+      document.getElementById('btn-play').disabled = true;
+      document.getElementById('btn-pause').disabled = false;
+    }
+    function sendPause() {
+      clearInterval(S.timer); S.playing = false;
+      document.getElementById('btn-play').disabled = false;
+      document.getElementById('btn-pause').disabled = true;
+    }
+    function sendReset() {
+      sendPause(); S.current = 0; S.replayMode = false; S.replayQueue = [];
+      document.getElementById('replay-status').style.display = 'none';
+      document.getElementById('btn-replay-cancel').style.display = 'none';
+      if (S.totalChunks) sendRenderQR(0);
+    }
+
+    function sendLoadFile(file) {
+      sendPause();
+      file.arrayBuffer().then(function (ab) {
+        S.buf = new Uint8Array(ab);
+        S.sessionId = randomHex(4);
+        S.chunkSize = parseInt(document.getElementById('chunk-size').value);
+        return sha256hex(S.buf.buffer);
+      }).then(function (hash) {
+        S.sha256 = hash;
+        S.cache.clear(); S.qr = null;
+        var dataChunks = Math.ceil(S.buf.length / S.chunkSize);
+        S.totalChunks = dataChunks + 1;
+        S.manifestJson = JSON.stringify({
+          filename: file.name, size: file.size, sha256: S.sha256,
+          chunk_size: S.chunkSize, total_chunks: S.totalChunks, timestamp: Date.now()
+        });
+        S.current = 0;
+        document.getElementById('send-drop-zone').style.display = 'none';
+        document.getElementById('send-qr-display').style.display = 'flex';
+        document.getElementById('mode-tag').textContent = 'SID ' + S.sessionId;
+        document.getElementById('ss-total').textContent = S.totalChunks;
+        document.getElementById('ss-file').textContent = file.name + '  \u00b7  ' + fmtSize(file.size);
+        ['btn-play', 'btn-reset', 'btn-jump', 'btn-replay', 'btn-send-clear'].forEach(function (id) { document.getElementById(id).disabled = false; });
+        sendRenderQR(0);
+      });
+    }
+
+    function sendParseSpec(s) {
+      var out = new Set();
+      s.split(',').forEach(function (p) {
+        var t = p.trim(), r = t.match(/^(\d+)-(\d+)$/);
+        if (r) { for (var i = +r[1]; i <= Math.min(+r[2], S.totalChunks - 1); i++) out.add(i); }
+        else if (/^\d+$/.test(t) && +t < S.totalChunks) out.add(+t);
+      });
+      return Array.from(out).sort(function (a, b) { return a - b; });
+    }
+
+    function sendStartReplay(chunks) {
+      if (!chunks.length) return;
+      sendPause(); S.replayMode = true; S.replayQueue = chunks; S.replayIdx = 0;
+      document.getElementById('replay-status').style.display = 'block';
+      document.getElementById('replay-status').textContent = 'replaying ' + chunks.length + ' chunk(s)';
+      document.getElementById('btn-replay-cancel').style.display = 'block';
+      sendPlay();
+    }
+
+    // Sender events
+    (function () {
+      var dz = document.getElementById('send-drop-zone');
+      dz.addEventListener('click', function (e) {
+        if (e.target.closest('#send-choose-btn') || e.target.id === 'send-choose-btn') return;
+        document.getElementById('send-file-input').click();
+      });
+      document.getElementById('send-choose-btn').addEventListener('click', function (e) {
+        e.stopPropagation();
+        document.getElementById('send-file-input').click();
+      });
+      dz.addEventListener('dragover', function (e) { e.preventDefault(); dz.classList.add('drag'); });
+      dz.addEventListener('dragleave', function () { dz.classList.remove('drag'); });
+      dz.addEventListener('drop', function (e) {
+        e.preventDefault(); dz.classList.remove('drag');
+        if (e.dataTransfer.files[0]) sendLoadFile(e.dataTransfer.files[0]);
+      });
+      document.getElementById('send-file-input').addEventListener('change', function (e) {
+        if (e.target.files[0]) sendLoadFile(e.target.files[0]);
+      });
+      document.getElementById('btn-play').addEventListener('click', sendPlay);
+      document.getElementById('btn-pause').addEventListener('click', sendPause);
+      document.getElementById('btn-reset').addEventListener('click', sendReset);
+      document.getElementById('fps-slider').addEventListener('input', function (e) {
+        S.fps = +e.target.value;
+        document.getElementById('fps-val').textContent = S.fps;
+        if (S.playing) { clearInterval(S.timer); S.timer = setInterval(sendTick, 1000 / S.fps); }
+      });
+      document.getElementById('loop-toggle').addEventListener('change', function (e) { S.loop = e.target.checked; });
+      document.getElementById('btn-jump').addEventListener('click', function () {
+        var n = parseInt(document.getElementById('jump-input').value);
+        if (isNaN(n) || n < 0 || n >= S.totalChunks) return;
+        sendPause(); S.replayMode = false; S.current = n; sendRenderQR(n);
+      });
+      document.getElementById('btn-replay').addEventListener('click', function () {
+        var chunks = sendParseSpec(document.getElementById('replay-input').value);
+        sendStartReplay(chunks);
+      });
+      document.getElementById('btn-replay-cancel').addEventListener('click', function () {
+        S.replayMode = false; S.replayQueue = []; sendPause();
+        document.getElementById('replay-status').style.display = 'none';
+        document.getElementById('btn-replay-cancel').style.display = 'none';
+      });
+      document.getElementById('btn-send-clear').addEventListener('click', function () {
+        sendPause();
+        S.buf = null; S.sessionId = null; S.totalChunks = 0;
+        S.sha256 = null; S.manifestJson = null; S.current = 0;
+        S.replayMode = false; S.replayQueue = []; S.replayIdx = 0;
+        S.cache.clear(); S.qr = null;
+        document.getElementById('send-drop-zone').style.display = '';
+        document.getElementById('send-qr-display').style.display = 'none';
+        document.getElementById('send-qr-canvas').innerHTML = '';
+        document.getElementById('send-progress-fill').style.width = '0';
+        document.getElementById('send-qr-info').innerHTML = '\u2014';
+        document.getElementById('mode-tag').textContent = 'SENDER';
+        document.getElementById('ss-chunk').innerHTML = '\u2014';
+        document.getElementById('ss-total').innerHTML = '\u2014';
+        document.getElementById('ss-eta').innerHTML = '\u2014';
+        document.getElementById('ss-rate').innerHTML = '\u2014';
+        document.getElementById('ss-file').innerHTML = '\u2014';
+        document.getElementById('replay-status').style.display = 'none';
+        document.getElementById('btn-replay-cancel').style.display = 'none';
+        ['btn-play', 'btn-pause', 'btn-reset', 'btn-jump', 'btn-replay', 'btn-send-clear'].forEach(function (id) { document.getElementById(id).disabled = true; });
+        document.getElementById('send-file-input').value = '';
+      });
+    })();
+
+    // ══════════════════════════════════════════════════════════════════
+    // ── RECEIVER LOGIC ───────────────────────────────────────────────
+    // ══════════════════════════════════════════════════════════════════
+    var R = {
+      sessionId: null, totalChunks: 0, manifest: null,
+      chunks: {}, received: 0, dupes: 0,
+      bytesRx: 0, lastRateTs: null, lastRateBytes: 0, rate: 0,
+      scanning: false, raf: null
+    };
+
+    function recvParseFrame(text) {
+      if (!text.startsWith('QSHR|')) return null;
+      var p = text.split('|');
+      if (p.length < 6) return null;
+      var sid = p[1], idxS = p[2], totalS = p[3], crcVal = p[4], b64 = p[5];
+      var payload = fromB64(b64);
+      if (crc32(payload) !== crcVal) return null;
+      return { sid: sid, idx: parseInt(idxS), total: parseInt(totalS), payload: payload };
+    }
+
+    function recvReceiveChunk(f) {
+      var sid = f.sid, idx = f.idx, total = f.total, payload = f.payload;
+      if (!R.sessionId) {
+        R.sessionId = sid; R.totalChunks = total;
+        R.lastRateTs = Date.now();
+        document.getElementById('recv-sid-info').textContent = 'SID: ' + sid + '  \u00b7  ' + total + ' chunks';
+      } else if (R.sessionId !== sid) return;
+      if (R.chunks[idx] !== undefined) { R.dupes++; recvUpdateUI(idx); return; }
+
+      if (idx === 0) {
+        try {
+          R.manifest = JSON.parse(new TextDecoder().decode(payload));
+          document.getElementById('rs-total').textContent = R.manifest.total_chunks;
+          document.getElementById('recv-prog-sub').textContent = R.manifest.filename + '  \u00b7  ' + fmtSize(R.manifest.size);
+        } catch (e) { }
+      }
+
+      R.chunks[idx] = payload;
+      R.received++;
+      R.bytesRx += payload.length;
+
+      var now = Date.now(), dt = (now - R.lastRateTs) / 1000;
+      if (dt >= 1) { R.rate = (R.bytesRx - R.lastRateBytes) / 1024 / dt; R.lastRateBytes = R.bytesRx; R.lastRateTs = now; }
+
+      recvUpdateUI(idx);
+      if (R.received === R.totalChunks) recvFinalize();
+    }
+
+    function recvGetMissing() {
+      var m = [];
+      for (var i = 0; i < R.totalChunks; i++) if (R.chunks[i] === undefined) m.push(i);
+      return m;
+    }
+
+    function recvUpdateUI() {
+      var pct = R.totalChunks ? (R.received / R.totalChunks * 100) : 0;
+      document.getElementById('recv-pct').textContent = pct.toFixed(1) + '%';
+      document.getElementById('recv-prog-fill').style.width = pct + '%';
+      document.getElementById('rs-recv').textContent = R.received;
+      document.getElementById('rs-dupe').textContent = R.dupes;
+      document.getElementById('rs-rate').textContent = R.rate ? R.rate.toFixed(1) : '\u2014';
+      var missing = recvGetMissing();
+      document.getElementById('rs-missing').textContent = missing.length;
+      document.getElementById('recv-missing-box').textContent = missing.length === 0 ? 'none' : missing.slice(0, 100).join(', ') + (missing.length > 100 ? '  \u2026' : '');
+      var eta = R.rate > 0 ? missing.length * (R.manifest ? R.manifest.chunk_size : 1024) / 1024 / R.rate : Infinity;
+      document.getElementById('rs-eta').textContent = fmtTime(eta);
+    }
+
+    function recvFinalize() {
+      R.scanning = false;
+      cancelAnimationFrame(R.raf);
+
+      var parts = [];
+      for (var i = 1; i < R.totalChunks; i++) parts.push(R.chunks[i]);
+      var blob = new Blob(parts);
+      blob.arrayBuffer().then(function (ab) {
+        return sha256hex(ab).then(function (hash) {
+          var ok = R.manifest && hash === R.manifest.sha256;
+          var el = document.getElementById('recv-complete');
+          el.style.display = 'flex';
+          document.getElementById('recv-complete-info').textContent =
+            (R.manifest ? R.manifest.filename : 'file') + '  \u00b7  ' + fmtSize(blob.size) + '  \u00b7  SHA-256 ' + (ok ? 'OK' : 'MISMATCH');
+          document.getElementById('recv-sha-display').textContent = hash;
+
+          var url = URL.createObjectURL(new Blob([ab], { type: 'application/octet-stream' }));
+          document.getElementById('btn-recv-download').onclick = function () {
+            var a = document.createElement('a');
+            a.href = url; a.download = R.manifest ? R.manifest.filename : 'received_file'; a.click();
+          };
+
+          document.getElementById('btn-recv-upload').onclick = function () {
+            var status = document.getElementById('recv-upload-status');
+            status.textContent = 'Uploading...';
+            status.style.display = 'block';
+            fetch('/upload', {
+              method: 'POST',
+              headers: { 'X-Filename': R.manifest ? R.manifest.filename : 'received_file' },
+              body: ab
+            }).then(function (response) {
+              if (response.ok) status.textContent = "Upload successful! Check 'received' folder on server.";
+              else status.textContent = 'Upload failed: ' + response.statusText;
+            }).catch(function (e) {
+              status.textContent = 'Upload error: ' + e.message;
+            });
+          };
+        });
+      });
+    }
+
+    // Camera + scan loop
+    function recvStartCamera() {
+      var errEl = document.getElementById('recv-err-log');
+      errEl.style.display = 'none';
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        errEl.textContent = 'Camera API unavailable (Insecure context?)';
+        errEl.style.display = 'block';
+        return Promise.reject(new Error('No camera API'));
+      }
+
+      return navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+        .catch(function () {
+          return navigator.mediaDevices.getUserMedia({ video: true });
+        })
+        .then(function (stream) {
+          var vid = document.getElementById('recv-video');
+          vid.srcObject = stream;
+          return vid.play();
+        })
+        .then(function () {
+          document.getElementById('recv-start-prompt').style.display = 'none';
+          R.scanning = true;
+          recvLoop();
+        })
+        .catch(function (e) {
+          errEl.textContent = 'Camera error: ' + e.message;
+          errEl.style.display = 'block';
+          console.error(e);
+        });
+    }
+
+    function recvLoop() {
+      if (!R.scanning) return;
+      var vid = document.getElementById('recv-video');
+      var cvs = document.getElementById('recv-scan-canvas');
+      if (vid.readyState === vid.HAVE_ENOUGH_DATA && vid.videoWidth > 0) {
+        cvs.width = vid.videoWidth; cvs.height = vid.videoHeight;
+        var ctx = cvs.getContext('2d');
+        ctx.drawImage(vid, 0, 0);
+        var img = ctx.getImageData(0, 0, cvs.width, cvs.height);
+        var result = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+        if (result) {
+          var f = recvParseFrame(result.data);
+          if (f) recvReceiveChunk(f);
+        }
+      }
+      R.raf = requestAnimationFrame(recvLoop);
+    }
+
+    document.getElementById('btn-cam').addEventListener('click', function () {
+      recvStartCamera();
+    });
+
+    document.getElementById('btn-recv-clear').addEventListener('click', function () {
+      R.scanning = false;
+      cancelAnimationFrame(R.raf);
+      var vid = document.getElementById('recv-video');
+      if (vid.srcObject) {
+        vid.srcObject.getTracks().forEach(function (t) { t.stop(); });
+        vid.srcObject = null;
+      }
+      R.sessionId = null; R.totalChunks = 0; R.manifest = null;
+      R.chunks = {}; R.received = 0; R.dupes = 0;
+      R.bytesRx = 0; R.lastRateTs = null; R.lastRateBytes = 0; R.rate = 0;
+      document.getElementById('recv-pct').textContent = '0%';
+      document.getElementById('recv-prog-fill').style.width = '0';
+      document.getElementById('recv-prog-sub').textContent = 'waiting for manifest...';
+      document.getElementById('rs-recv').textContent = '0';
+      document.getElementById('rs-total').innerHTML = '\u2014';
+      document.getElementById('rs-missing').innerHTML = '\u2014';
+      document.getElementById('rs-dupe').textContent = '0';
+      document.getElementById('rs-rate').innerHTML = '\u2014';
+      document.getElementById('rs-eta').innerHTML = '\u2014';
+      document.getElementById('recv-missing-box').textContent = 'none';
+      document.getElementById('recv-sid-info').textContent = 'awaiting manifest...';
+      document.getElementById('recv-complete').style.display = 'none';
+      document.getElementById('recv-upload-status').style.display = 'none';
+      document.getElementById('recv-start-prompt').style.display = '';
+      document.getElementById('recv-err-log').style.display = 'none';
+    });
+  </script>
 
 </body>
+
 </html>
