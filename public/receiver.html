@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>qshare · receiver</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg:#0f0f0f; --panel:#1a1a1a; --border:#2e2e2e;
+  --fg:#ffffff; --fg2:#999; --fg3:#555;
+  --green:#4ade80; --red:#f87171; --amber:#fbbf24;
+  --mono:'JetBrains Mono',monospace;
+}
+html, body { height:100%; background:var(--bg); color:var(--fg); font-family:var(--mono); overflow:hidden; }
+body { display:flex; flex-direction:column; }
+
+header {
+  display:flex; align-items:center; gap:16px;
+  padding:10px 20px; border-bottom:1px solid var(--border);
+  background:var(--panel); flex-shrink:0;
+}
+.logo { font-size:15px; font-weight:600; letter-spacing:3px; color:var(--fg2); }
+.logo b { color:var(--fg); }
+.tag { font-size:10px; padding:2px 7px; border:1px solid var(--border); color:var(--fg3); border-radius:2px; }
+#scan-dot { width:8px; height:8px; border-radius:50%; background:var(--fg3); margin-left:auto; transition:.3s; }
+#scan-dot.active { background:var(--green); box-shadow:0 0 8px var(--green); }
+#scan-label { font-size:11px; color:var(--fg3); }
+
+main { flex:1; display:flex; overflow:hidden; }
+
+/* Camera */
+#cam-area { flex:1; position:relative; background:#000; display:flex; align-items:center; justify-content:center; }
+video { width:100%; height:100%; object-fit:cover; }
+canvas#scan-canvas { display:none; }
+
+/* Scan frame overlay */
+#scan-overlay {
+  position:absolute; inset:0; pointer-events:none;
+  display:flex; align-items:center; justify-content:center;
+}
+.frame {
+  width:min(50vw, 50vh); height:min(50vw, 50vh);
+  position:relative;
+}
+.frame::before, .frame::after,
+.frame .c2::before, .frame .c2::after {
+  content:''; position:absolute; width:20px; height:20px; border-color:var(--fg); border-style:solid;
+}
+.frame::before { top:0; left:0; border-width:2px 0 0 2px; }
+.frame::after  { top:0; right:0; border-width:2px 2px 0 0; }
+.frame .c2::before { bottom:0; left:0; border-width:0 0 2px 2px; }
+.frame .c2::after  { bottom:0; right:0; border-width:0 2px 2px 0; }
+
+/* Prompt */
+#start-prompt {
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:14px; background:var(--bg);
+}
+.btn {
+  font-family:var(--mono); font-size:11px; padding:9px 20px; letter-spacing:1px;
+  background:transparent; border:1px solid var(--border); color:var(--fg2); cursor:pointer;
+}
+.btn:hover { border-color:var(--fg2); color:var(--fg); }
+.btn.pri { border-color:var(--fg); color:var(--fg); }
+.btn.pri:hover { background:var(--fg); color:var(--bg); }
+.btn.suc { border-color:var(--green); color:var(--green); }
+.btn.suc:hover { background:var(--green); color:#000; }
+.btn.warn { border-color:var(--amber); color:var(--amber); }
+.btn.warn:hover { background:rgba(251,191,36,.1); }
+
+/* Complete overlay */
+#complete {
+  position:absolute; inset:0; display:none; flex-direction:column;
+  align-items:center; justify-content:center; gap:16px; background:rgba(0,0,0,.92);
+}
+.complete-title { font-size:18px; font-weight:600; color:var(--green); letter-spacing:2px; }
+.sha { font-size:10px; color:var(--fg3); word-break:break-all; max-width:300px; text-align:center; }
+
+/* Sidebar */
+#sidebar {
+  width:280px; flex-shrink:0; border-left:1px solid var(--border);
+  display:flex; flex-direction:column; overflow-y:auto; background:var(--panel);
+}
+.sect { padding:16px; border-bottom:1px solid var(--border); }
+.sect-title { font-size:9px; letter-spacing:2px; color:var(--fg3); text-transform:uppercase; margin-bottom:12px; }
+
+/* Stats */
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--border); border:1px solid var(--border); }
+.stat { background:var(--bg); padding:10px; }
+.stat-v { font-size:16px; font-weight:600; }
+.stat-v.ok { color:var(--green); }
+.stat-v.warn { color:var(--amber); }
+.stat-v.err { color:var(--red); }
+.stat-l { font-size:9px; color:var(--fg3); margin-top:2px; letter-spacing:1px; text-transform:uppercase; }
+
+/* Progress */
+.prog-wrap { height:2px; background:var(--border); margin-bottom:8px; }
+.prog-fill { height:100%; background:var(--fg); width:0; transition:width .4s; }
+.prog-pct { font-size:20px; font-weight:600; color:var(--fg); }
+
+/* Missing chunks */
+.missing-box {
+  background:var(--bg); border:1px solid var(--border);
+  padding:10px; font-size:11px; color:var(--red);
+  max-height:120px; overflow-y:auto; line-height:2;
+  margin-bottom:8px; word-break:break-all;
+}
+.hint { font-size:10px; color:var(--fg3); line-height:1.6; }
+
+input[type=text] {
+  background:var(--bg); border:1px solid var(--border);
+  color:var(--fg); font-family:var(--mono); font-size:11px;
+  padding:7px 9px; width:100%; outline:none; margin-bottom:6px;
+}
+input[type=text]:focus { border-color:var(--fg2); }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo"><b>q</b>share</span>
+  <span class="tag">RECEIVER</span>
+  <span id="scan-dot"></span>
+  <span id="scan-label">idle</span>
+</header>
+
+<main>
+  <div id="cam-area">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="scan-canvas"></canvas>
+    <div id="scan-overlay"><div class="frame"><div class="c2"></div></div></div>
+
+    <div id="start-prompt">
+      <div id="err-log" style="color:var(--red);font-size:12px;margin-bottom:10px;display:none;background:rgba(248,113,113,.1);padding:8px;border:1px solid var(--red)"></div>
+      <div style="font-size:11px;color:var(--fg3);letter-spacing:2px">POINT CAMERA AT SENDER SCREEN</div>
+      <button class="btn pri" id="btn-cam">START CAMERA</button>
+      <div class="hint" style="max-width:240px;text-align:center;margin-top:8px">
+        Android Chrome: grant camera permission when prompted.
+      </div>
+    </div>
+
+    <div id="complete">
+      <div class="complete-title">TRANSFER COMPLETE</div>
+      <div id="complete-info" style="font-size:12px;color:var(--fg2)"></div>
+      <div id="sha-display" class="sha"></div>
+      <div class="row" style="margin-top:10px;display:flex;gap:10px">
+        <button class="btn suc" id="btn-download">⬇ DOWNLOAD LOCAL</button>
+        <button class="btn pri" id="btn-upload">⬆ UPLOAD TO SERVER</button>
+      </div>
+      <div id="upload-status" style="font-size:11px;color:var(--green);display:none">Uploading...</div>
+    </div>
+  </div>
+
+  <div id="sidebar">
+
+    <div class="sect">
+      <div class="sect-title">Progress</div>
+      <div class="prog-pct" id="pct">0%</div>
+      <div style="height:8px"></div>
+      <div class="prog-wrap"><div class="prog-fill" id="prog-fill"></div></div>
+      <div style="font-size:11px;color:var(--fg2)" id="prog-sub">waiting for manifest…</div>
+    </div>
+
+    <div class="sect">
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-v ok" id="s-recv">0</div><div class="stat-l">Received</div></div>
+        <div class="stat"><div class="stat-v" id="s-total">—</div><div class="stat-l">Total</div></div>
+        <div class="stat"><div class="stat-v warn" id="s-missing">—</div><div class="stat-l">Missing</div></div>
+        <div class="stat"><div class="stat-v" id="s-dupe">0</div><div class="stat-l">Dupes</div></div>
+        <div class="stat"><div class="stat-v" id="s-rate">—</div><div class="stat-l">KB/s</div></div>
+        <div class="stat"><div class="stat-v" id="s-eta">—</div><div class="stat-l">ETA</div></div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-title">Missing Chunks — type these on sender</div>
+      <div class="missing-box" id="missing-box">none</div>
+      <div class="hint">Read these chunk numbers from sender's "Replay chunks" box, then hit GO on sender.</div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-title">Session</div>
+      <div style="font-size:11px;color:var(--fg2)" id="sid-info">awaiting manifest…</div>
+    </div>
+
+  </div>
+</main>
+
+<script src="jsQR.js"></script>
+<script>
+
+// ── Util ──────────────────────────────────────────────────────────
+function crc32(b) {
+  let c=0xFFFFFFFF;
+  for(let i=0;i<b.length;i++){c^=b[i];for(let j=0;j<8;j++)c=(c>>>1)^(c&1?0xEDB88320:0);}
+  return((c^0xFFFFFFFF)>>>0).toString(16).padStart(8,'0');
+}
+async function sha256hex(ab) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',ab))).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function fromB64(s){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
+function fmtSize(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
+function fmtTime(s){if(!isFinite(s)||s<=0)return '—';return s<60?s.toFixed(0)+'s':Math.floor(s/60)+'m'+(s%60).toFixed(0)+'s';}
+
+// ── State ─────────────────────────────────────────────────────────
+const R = {
+  sessionId:null, totalChunks:0, manifest:null,
+  chunks:{}, received:0, dupes:0,
+  bytesRx:0, lastRateTs:null, lastRateBytes:0, rate:0,
+  scanning:false, raf:null
+};
+
+// ── Parse frame ───────────────────────────────────────────────────
+function parseFrame(text) {
+  if (!text.startsWith('QSHR|')) return null;
+  const p = text.split('|');
+  if (p.length < 6) return null;
+  const [,sid,idxS,totalS,crc,b64] = p;
+  const payload = fromB64(b64);
+  if (crc32(payload) !== crc) return null;
+  return { sid, idx:parseInt(idxS), total:parseInt(totalS), payload };
+}
+
+// ── Receive ───────────────────────────────────────────────────────
+async function receiveChunk(f) {
+  const {sid,idx,total,payload} = f;
+  if (!R.sessionId) {
+    R.sessionId=sid; R.totalChunks=total;
+    R.lastRateTs=Date.now();
+    document.getElementById('sid-info').textContent = `SID: ${sid}  ·  ${total} chunks`;
+  } else if (R.sessionId!==sid) return;
+  if (R.chunks[idx]!==undefined) { R.dupes++; updateUI(idx); return; }
+
+  if (idx===0) {
+    try {
+      R.manifest = JSON.parse(new TextDecoder().decode(payload));
+      document.getElementById('s-total').textContent = R.manifest.total_chunks;
+      document.getElementById('prog-sub').textContent = R.manifest.filename + '  ·  ' + fmtSize(R.manifest.size);
+    } catch {}
+  }
+
+  R.chunks[idx]=payload;
+  R.received++;
+  R.bytesRx+=payload.length;
+
+  const now=Date.now(), dt=(now-R.lastRateTs)/1000;
+  if(dt>=1){R.rate=(R.bytesRx-R.lastRateBytes)/1024/dt;R.lastRateBytes=R.bytesRx;R.lastRateTs=now;}
+
+  updateUI(idx);
+  if (R.received===R.totalChunks) await finalize();
+}
+
+function getMissing() {
+  const m=[];
+  for(let i=0;i<R.totalChunks;i++) if(R.chunks[i]===undefined) m.push(i);
+  return m;
+}
+
+function updateUI(last) {
+  const pct = R.totalChunks ? (R.received/R.totalChunks*100) : 0;
+  document.getElementById('pct').textContent = pct.toFixed(1)+'%';
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('s-recv').textContent = R.received;
+  document.getElementById('s-dupe').textContent = R.dupes;
+  document.getElementById('s-rate').textContent = R.rate?R.rate.toFixed(1):'—';
+  const missing=getMissing();
+  document.getElementById('s-missing').textContent = missing.length;
+  document.getElementById('missing-box').textContent = missing.length===0?'none':missing.slice(0,100).join(', ')+(missing.length>100?'  …':'');
+  const eta = R.rate>0 ? missing.length*(R.manifest?.chunk_size||1024)/1024/R.rate : Infinity;
+  document.getElementById('s-eta').textContent = fmtTime(eta);
+}
+
+async function finalize() {
+  R.scanning=false;
+  cancelAnimationFrame(R.raf);
+  document.getElementById('scan-dot').className='';
+  document.getElementById('scan-label').textContent='complete';
+
+  const parts=[];
+  for(let i=1;i<R.totalChunks;i++) parts.push(R.chunks[i]);
+  const blob=new Blob(parts);
+  const ab=await blob.arrayBuffer();
+  const hash=await sha256hex(ab);
+  const ok=R.manifest&&hash===R.manifest.sha256;
+
+  const el=document.getElementById('complete');
+  el.style.display='flex';
+  document.getElementById('complete-info').textContent =
+    (R.manifest?.filename??'file') + '  ·  ' + fmtSize(blob.size) + '  ·  SHA-256 ' + (ok?'✓ OK':'✗ MISMATCH');
+  document.getElementById('sha-display').textContent = hash;
+
+  const url=URL.createObjectURL(new Blob([ab],{type:'application/octet-stream'}));
+  document.getElementById('btn-download').onclick=()=>{
+    const a=document.createElement('a');
+    a.href=url; a.download=R.manifest?.filename??'received_file'; a.click();
+  };
+
+  document.getElementById('btn-upload').onclick=async ()=>{
+    const status = document.getElementById('upload-status');
+    status.textContent = "Uploading...";
+    status.style.display = 'block';
+    
+    try {
+      const response = await fetch('/upload', {
+        method: 'POST',
+        headers: {
+          'X-Filename': R.manifest?.filename ?? 'received_file'
+        },
+        body: ab
+      });
+      if (response.ok) status.textContent = "Upload successful! Check 'received' folder on server.";
+      else status.textContent = "Upload failed: " + response.statusText;
+    } catch (e) {
+      status.textContent = "Upload error: " + e.message;
+    }
+  };
+}
+
+// ── Camera + scan loop ────────────────────────────────────────────
+async function startCamera() {
+  const errEl = document.getElementById('err-log');
+  errEl.style.display = 'none';
+  
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    errEl.textContent = "Camera API unavailable (Insecure context?)";
+    errEl.style.display = 'block';
+    return;
+  }
+
+  try {
+    const constraints = { video: { facingMode: 'environment' }, audio: false };
+    const stream = await navigator.mediaDevices.getUserMedia(constraints).catch(async () => {
+      // Fallback to any camera if 'environment' fails
+      return await navigator.mediaDevices.getUserMedia({ video: true });
+    });
+
+    const vid = document.getElementById('video');
+    vid.srcObject = stream;
+    await vid.play();
+    document.getElementById('start-prompt').style.display = 'none';
+    document.getElementById('scan-dot').className = 'active';
+    document.getElementById('scan-label').textContent = 'scanning';
+    R.scanning = true;
+    loop();
+  } catch (e) {
+    errEl.textContent = "Camera error: " + e.message;
+    errEl.style.display = 'block';
+    console.error(e);
+  }
+}
+
+async function loop() {
+  if (!R.scanning) return;
+  const vid=document.getElementById('video');
+  const cvs=document.getElementById('scan-canvas');
+  if (vid.readyState===vid.HAVE_ENOUGH_DATA && vid.videoWidth>0) {
+    cvs.width=vid.videoWidth; cvs.height=vid.videoHeight;
+    const ctx=cvs.getContext('2d');
+    ctx.drawImage(vid,0,0);
+    const img=ctx.getImageData(0,0,cvs.width,cvs.height);
+    const result = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+    if (result) {
+      const f = parseFrame(result.data);
+      if (f) await receiveChunk(f);
+    }
+  }
+  R.raf=requestAnimationFrame(loop);
+}
+
+document.getElementById('btn-cam').addEventListener('click',()=>{
+  startCamera().catch(e=>alert('Camera error: '+e.message));
+});
+
+// Auto-start attempt
+window.addEventListener('load', () => {
+  startCamera().catch(err => {
+    console.log('Auto-start failed, showing prompt:', err);
+    document.getElementById('start-prompt').style.display = 'flex';
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>qshare · sender</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg:#0f0f0f; --panel:#1a1a1a; --border:#2e2e2e;
+  --fg:#ffffff; --fg2:#999; --fg3:#555;
+  --green:#4ade80; --red:#f87171; --amber:#fbbf24;
+  --mono:'JetBrains Mono',monospace;
+}
+html, body { height:100%; background:var(--bg); color:var(--fg); font-family:var(--mono); overflow:hidden; }
+body { display:flex; flex-direction:column; }
+
+/* Header */
+header {
+  display:flex; align-items:center; gap:16px;
+  padding:10px 20px; border-bottom:1px solid var(--border);
+  background:var(--panel); flex-shrink:0;
+}
+.logo { font-size:15px; font-weight:600; letter-spacing:3px; color:var(--fg2); }
+.logo b { color:var(--fg); }
+.tag { font-size:10px; padding:2px 7px; border:1px solid var(--border); color:var(--fg3); border-radius:2px; }
+.sid { margin-left:auto; font-size:11px; color:var(--fg3); }
+
+/* Layout */
+main { flex:1; display:flex; overflow:hidden; }
+
+/* QR Area */
+#qr-area {
+  flex:1; display:flex; align-items:center; justify-content:center;
+  background:#000; position:relative;
+}
+#drop-zone {
+  display:flex; flex-direction:column; align-items:center; gap:12px;
+  cursor:pointer; user-select:none;
+}
+#drop-zone.drag { opacity:.6; }
+.drop-hint { font-size:13px; color:var(--fg3); }
+.drop-btn {
+  font-family:var(--mono); font-size:12px; padding:9px 20px;
+  background:transparent; border:1px solid var(--border); color:var(--fg2);
+  cursor:pointer; letter-spacing:1px;
+}
+.drop-btn:hover { border-color:var(--fg2); color:var(--fg); }
+#file-input { display:none; }
+
+#qr-display { display:none; flex-direction:column; align-items:center; gap:12px; }
+#qr-box {
+  padding:16px; background:#fff;
+  /* no shadow — max contrast */
+}
+#qr-box canvas, #qr-box img { display:block; }
+#qr-info { font-size:11px; color:var(--fg3); text-align:center; line-height:1.8; }
+#progress-wrap { width:100%; max-width:320px; height:2px; background:var(--border); }
+#progress-fill { height:100%; background:var(--fg); width:0; }
+
+/* Sidebar */
+#sidebar {
+  width:280px; flex-shrink:0;
+  border-left:1px solid var(--border);
+  display:flex; flex-direction:column; overflow-y:auto;
+  background:var(--panel);
+}
+.sect { padding:16px; border-bottom:1px solid var(--border); }
+.sect-title { font-size:9px; letter-spacing:2px; color:var(--fg3); text-transform:uppercase; margin-bottom:12px; }
+
+/* Stats */
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--border); border:1px solid var(--border); }
+.stat { background:var(--bg); padding:10px; }
+.stat-v { font-size:16px; font-weight:600; color:var(--fg); }
+.stat-l { font-size:9px; color:var(--fg3); margin-top:2px; letter-spacing:1px; text-transform:uppercase; }
+
+/* Controls */
+.row { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+.btn {
+  font-family:var(--mono); font-size:11px; padding:7px 14px;
+  background:transparent; border:1px solid var(--border);
+  color:var(--fg2); cursor:pointer; letter-spacing:1px;
+}
+.btn:hover { border-color:var(--fg2); color:var(--fg); }
+.btn.active { border-color:var(--fg); color:var(--fg); }
+.btn:disabled { opacity:.3; cursor:default; }
+.btn.danger { border-color:var(--red); color:var(--red); }
+.btn.danger:hover { background:rgba(248,113,113,.08); }
+
+/* Slider */
+.lbl-row { display:flex; justify-content:space-between; font-size:11px; color:var(--fg2); margin-bottom:6px; }
+.lbl-row b { color:var(--fg); }
+input[type=range] { width:100%; accent-color:var(--fg); cursor:pointer; margin-bottom:12px; }
+select {
+  width:100%; background:var(--bg); border:1px solid var(--border);
+  color:var(--fg2); font-family:var(--mono); font-size:11px;
+  padding:7px; cursor:pointer;
+}
+select:focus { outline:none; border-color:var(--fg2); }
+
+/* Jump to frame */
+.inline-row { display:flex; gap:6px; }
+input[type=number], input[type=text] {
+  background:var(--bg); border:1px solid var(--border);
+  color:var(--fg); font-family:var(--mono); font-size:12px;
+  padding:7px 9px; flex:1; outline:none;
+}
+input[type=number]:focus, input[type=text]:focus { border-color:var(--fg2); }
+
+.hint { font-size:10px; color:var(--fg3); margin-top:4px; line-height:1.5; }
+.replay-status { font-size:11px; color:var(--amber); margin-top:8px; display:none; }
+
+/* Toggle */
+.toggle-row { display:flex; align-items:center; justify-content:space-between; font-size:11px; color:var(--fg2); }
+label.sw { position:relative; display:inline-block; width:32px; height:18px; cursor:pointer; }
+label.sw input { display:none; }
+.sw-track { position:absolute; inset:0; background:var(--border); border-radius:9px; transition:.2s; }
+label.sw input:checked + .sw-track { background:var(--fg2); }
+.sw-thumb { position:absolute; width:12px; height:12px; background:var(--fg); border-radius:50%; top:3px; left:3px; transition:.2s; }
+label.sw input:checked + .sw-track + .sw-thumb { left:17px; }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo"><b>q</b>share</span>
+  <span class="tag">SENDER</span>
+  <span class="sid" id="sid-label">—</span>
+</header>
+
+<main>
+  <div id="qr-area">
+    <div id="drop-zone">
+      <div style="font-size:11px;color:var(--fg3)">DROP FILE OR CLICK TO SELECT</div>
+      <button class="drop-btn" onclick="document.getElementById('file-input').click()">CHOOSE FILE</button>
+      <input type="file" id="file-input">
+    </div>
+    <div id="qr-display">
+      <div id="qr-box"><div id="qr-canvas"></div></div>
+      <div id="progress-wrap"><div id="progress-fill"></div></div>
+      <div id="qr-info">—</div>
+    </div>
+  </div>
+
+  <div id="sidebar">
+
+    <div class="sect">
+      <div class="sect-title">Status</div>
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-v" id="s-chunk">—</div><div class="stat-l">Chunk</div></div>
+        <div class="stat"><div class="stat-v" id="s-total">—</div><div class="stat-l">Total</div></div>
+        <div class="stat"><div class="stat-v" id="s-eta">—</div><div class="stat-l">ETA</div></div>
+        <div class="stat"><div class="stat-v" id="s-rate">—</div><div class="stat-l">KB/s</div></div>
+        <div class="stat" style="grid-column:1/-1"><div class="stat-v" id="s-file" style="font-size:11px;word-break:break-all">—</div><div class="stat-l">File</div></div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-title">Playback</div>
+      <div class="row">
+        <button class="btn" id="btn-play" disabled>▶ PLAY</button>
+        <button class="btn" id="btn-pause" disabled>⏸ PAUSE</button>
+        <button class="btn danger" id="btn-reset" disabled>↺ RESET</button>
+      </div>
+      <div class="lbl-row"><span>SPEED</span><span><b id="fps-val">3</b> FPS</span></div>
+      <input type="range" id="fps-slider" min="1" max="10" value="3" step="1">
+      <div class="sect-title" style="margin-bottom:6px">CHUNK SIZE</div>
+      <select id="chunk-size" style="margin-bottom:12px">
+        <option value="256">256 B</option>
+        <option value="512">512 B</option>
+        <option value="1024" selected>1024 B (1 KB)</option>
+        <option value="2048">2048 B (2 KB)</option>
+      </select>
+      <div class="toggle-row">
+        <span>LOOP</span>
+        <label class="sw"><input type="checkbox" id="loop-toggle" checked><div class="sw-track"></div><div class="sw-thumb"></div></label>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-title">Jump / Replay</div>
+      <div class="inline-row" style="margin-bottom:6px">
+        <input type="number" id="jump-input" min="0" placeholder="chunk #">
+        <button class="btn" id="btn-jump" disabled>JUMP</button>
+      </div>
+      <div class="hint">Jump to a specific chunk and resume playing from there.</div>
+
+      <div style="height:12px"></div>
+      <div class="sect-title" style="margin-bottom:6px">Replay chunks</div>
+      <div class="inline-row" style="margin-bottom:4px">
+        <input type="text" id="replay-input" placeholder="5, 12, 30-35">
+        <button class="btn" id="btn-replay" disabled>GO</button>
+      </div>
+      <div class="hint">Comma-separated or ranges. Read missing chunks from the receiver screen.</div>
+      <div class="replay-status" id="replay-status">↩ replay mode</div>
+      <button class="btn danger" id="btn-replay-cancel" style="margin-top:8px;display:none;width:100%">CANCEL REPLAY</button>
+    </div>
+
+  </div>
+</main>
+
+<script>
+// ── Util ─────────────────────────────────────────────────────────
+function crc32(b) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < b.length; i++) { c ^= b[i]; for (let j = 0; j < 8; j++) c = (c>>>1)^(c&1?0xEDB88320:0); }
+  return ((c^0xFFFFFFFF)>>>0).toString(16).padStart(8,'0');
+}
+async function sha256hex(ab) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', ab))).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function toB64(b) { let s=''; for(let i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s); }
+function fmtSize(n) { return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB'; }
+function fmtTime(s) { if(!isFinite(s)||s<=0) return '—'; return s<60?s.toFixed(0)+'s':Math.floor(s/60)+'m'+(s%60).toFixed(0)+'s'; }
+function randomHex(n) { return Array.from(crypto.getRandomValues(new Uint8Array(n))).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+
+// ── State ─────────────────────────────────────────────────────────
+const S = {
+  buf:null, sessionId:null, totalChunks:0, chunkSize:1024,
+  sha256:null, manifestJson:null, current:0, fps:3,
+  playing:false, loop:true, timer:null, qr:null,
+  replayMode:false, replayQueue:[], replayIdx:0,
+  cache:new Map(), startTime:null
+};
+
+// ── QR logic ──────────────────────────────────────────────────────
+function buildStr(idx) {
+  if (S.cache.has(idx)) return S.cache.get(idx);
+  let payload;
+  if (idx === 0) {
+    payload = new TextEncoder().encode(S.manifestJson);
+  } else {
+    const start = (idx - 1) * S.chunkSize;
+    payload = S.buf.slice(start, Math.min(start + S.chunkSize, S.buf.length));
+  }
+  const s = `QSHR|${S.sessionId}|${String(idx).padStart(6,'0')}|${String(S.totalChunks).padStart(6,'0')}|${crc32(payload)}|${toB64(payload)}`;
+  if (S.cache.size < 300) S.cache.set(idx, s);
+  return s;
+}
+
+function renderQR(idx) {
+  const content = buildStr(idx);
+  const sz = Math.min(window.innerWidth - 320, window.innerHeight) - 80;
+  const qsize = Math.max(280, Math.min(sz, 600));
+  if (!S.qr) {
+    document.getElementById('qr-canvas').innerHTML='';
+    S.qr = new QRCode(document.getElementById('qr-canvas'), {
+      text:content, width:qsize, height:qsize,
+      colorDark:'#000', colorLight:'#fff',
+      correctLevel:QRCode.CorrectLevel.M
+    });
+  } else {
+    S.qr.makeCode(content);
+  }
+  const pct = ((idx+1)/S.totalChunks*100).toFixed(1);
+  document.getElementById('progress-fill').style.width = pct+'%';
+  document.getElementById('qr-info').textContent = `chunk ${idx+1} / ${S.totalChunks}  ·  ${pct}%`;
+  document.getElementById('s-chunk').textContent = idx+1;
+  document.getElementById('s-eta').textContent = fmtTime((S.totalChunks-idx)/S.fps);
+  document.getElementById('s-rate').textContent = ((S.chunkSize*S.fps)/1024).toFixed(2);
+}
+
+// ── Playback ──────────────────────────────────────────────────────
+function tick() {
+  if (S.replayMode) {
+    if (!S.replayQueue.length) return;
+    renderQR(S.replayQueue[S.replayIdx % S.replayQueue.length]);
+    S.replayIdx++;
+  } else {
+    renderQR(S.current);
+    if (++S.current >= S.totalChunks) {
+      if (S.loop) S.current=0; else { pause(); return; }
+    }
+  }
+}
+
+function play() {
+  if (S.playing||!S.buf) return;
+  S.playing=true; S.startTime=Date.now();
+  S.timer = setInterval(tick, 1000/S.fps);
+  document.getElementById('btn-play').disabled=true;
+  document.getElementById('btn-pause').disabled=false;
+}
+function pause() {
+  clearInterval(S.timer); S.playing=false;
+  document.getElementById('btn-play').disabled=false;
+  document.getElementById('btn-pause').disabled=true;
+}
+function reset() {
+  pause(); S.current=0; S.replayMode=false; S.replayQueue=[];
+  document.getElementById('replay-status').style.display='none';
+  document.getElementById('btn-replay-cancel').style.display='none';
+  if (S.totalChunks) renderQR(0);
+}
+
+// ── File load ─────────────────────────────────────────────────────
+async function loadFile(file) {
+  pause();
+  S.buf = new Uint8Array(await file.arrayBuffer());
+  S.sessionId = randomHex(4);
+  S.chunkSize = parseInt(document.getElementById('chunk-size').value);
+  S.sha256 = await sha256hex(S.buf.buffer);
+  S.cache.clear(); S.qr=null;
+  const dataChunks = Math.ceil(S.buf.length / S.chunkSize);
+  S.totalChunks = dataChunks + 1;
+  S.manifestJson = JSON.stringify({
+    filename:file.name, size:file.size, sha256:S.sha256,
+    chunk_size:S.chunkSize, total_chunks:S.totalChunks, timestamp:Date.now()
+  });
+  S.current = 0;
+  document.getElementById('drop-zone').style.display='none';
+  document.getElementById('qr-display').style.display='flex';
+  document.getElementById('sid-label').textContent = 'SID ' + S.sessionId;
+  document.getElementById('s-total').textContent = S.totalChunks;
+  document.getElementById('s-file').textContent = file.name + '  ·  ' + fmtSize(file.size);
+  ['btn-play','btn-reset','btn-jump','btn-replay'].forEach(id => document.getElementById(id).disabled=false);
+  renderQR(0);
+}
+
+// ── Replay ────────────────────────────────────────────────────────
+function parseSpec(s) {
+  const out=new Set();
+  for(const p of s.split(',')) {
+    const t=p.trim(), r=t.match(/^(\d+)-(\d+)$/);
+    if(r) for(let i=+r[1];i<=Math.min(+r[2],S.totalChunks-1);i++) out.add(i);
+    else if(/^\d+$/.test(t)&&+t<S.totalChunks) out.add(+t);
+  }
+  return [...out].sort((a,b)=>a-b);
+}
+function startReplay(chunks) {
+  if(!chunks.length) return;
+  pause(); S.replayMode=true; S.replayQueue=chunks; S.replayIdx=0;
+  document.getElementById('replay-status').style.display='block';
+  document.getElementById('replay-status').textContent = `↩ replaying ${chunks.length} chunk(s)`;
+  document.getElementById('btn-replay-cancel').style.display='block';
+  play();
+}
+
+// ── Events ────────────────────────────────────────────────────────
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('click', () => document.getElementById('file-input').click());
+dz.addEventListener('dragover', e=>{e.preventDefault();dz.classList.add('drag');});
+dz.addEventListener('dragleave', ()=>dz.classList.remove('drag'));
+dz.addEventListener('drop', e=>{e.preventDefault();dz.classList.remove('drag');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
+document.getElementById('file-input').addEventListener('change', e=>{if(e.target.files[0])loadFile(e.target.files[0]);});
+
+document.getElementById('btn-play').addEventListener('click', play);
+document.getElementById('btn-pause').addEventListener('click', pause);
+document.getElementById('btn-reset').addEventListener('click', reset);
+
+document.getElementById('fps-slider').addEventListener('input', e=>{
+  S.fps=+e.target.value;
+  document.getElementById('fps-val').textContent=S.fps;
+  if(S.playing){clearInterval(S.timer);S.timer=setInterval(tick,1000/S.fps);}
+});
+
+document.getElementById('loop-toggle').addEventListener('change', e=>S.loop=e.target.checked);
+
+document.getElementById('btn-jump').addEventListener('click', ()=>{
+  const n=parseInt(document.getElementById('jump-input').value);
+  if(isNaN(n)||n<0||n>=S.totalChunks) return;
+  pause(); S.replayMode=false; S.current=n; renderQR(n);
+});
+
+document.getElementById('btn-replay').addEventListener('click', ()=>{
+  const chunks=parseSpec(document.getElementById('replay-input').value);
+  startReplay(chunks);
+});
+document.getElementById('btn-replay-cancel').addEventListener('click', ()=>{
+  S.replayMode=false; S.replayQueue=[]; pause();
+  document.getElementById('replay-status').style.display='none';
+  document.getElementById('btn-replay-cancel').style.display='none';
+});
+</script>
+</body>
+</html>
