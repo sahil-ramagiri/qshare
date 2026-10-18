@@ -362,9 +362,11 @@
     }
 
     #recv-video {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
     }
 
     #recv-scan-canvas {
@@ -375,52 +377,79 @@
       position: absolute;
       inset: 0;
       pointer-events: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
-    .frame {
-      width: min(50vw, 50vh);
-      height: min(50vw, 50vh);
-      position: relative;
+    #recv-scan-box {
+      position: absolute;
+      visibility: hidden;
     }
 
-    .frame::before,
-    .frame::after,
-    .frame .c2::before,
-    .frame .c2::after {
+    #recv-scan-box::before,
+    #recv-scan-box::after,
+    #recv-scan-box .c2::before,
+    #recv-scan-box .c2::after {
       content: '';
       position: absolute;
       width: 20px;
       height: 20px;
-      border-color: var(--fg);
+      border-color: var(--green);
       border-style: solid;
     }
 
-    .frame::before {
+    #recv-scan-box::before {
       top: 0;
       left: 0;
       border-width: 2px 0 0 2px;
     }
 
-    .frame::after {
+    #recv-scan-box::after {
       top: 0;
       right: 0;
       border-width: 2px 2px 0 0;
     }
 
-    .frame .c2::before {
+    #recv-scan-box .c2::before {
       bottom: 0;
       left: 0;
       border-width: 0 0 2px 2px;
     }
 
-    .frame .c2::after {
+    #recv-scan-box .c2::after {
       bottom: 0;
       right: 0;
       border-width: 0 2px 2px 0;
     }
+
+    #recv-cam-bar {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      display: none;
+      gap: 8px;
+    }
+
+    #recv-cam-bar .btn { background: rgba(0, 0, 0, .6); }
+
+    #recv-scan-legend {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      display: none;
+      font-size: 10px;
+      color: var(--fg3);
+      background: rgba(0, 0, 0, .6);
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+    }
+
+    #recv-scan-legend b { color: var(--green); font-weight: 600; }
+
+    .ctl-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .ctl-row .btn { padding: 6px 10px; font-size: 10px; }
+    .ctl-label { font-size: 9px; color: var(--fg3); letter-spacing: 1px; text-transform: uppercase; width: 88px; flex-shrink: 0; }
+    .ctl-val { font-size: 10px; color: var(--fg2); width: 58px; text-align: right; flex-shrink: 0; }
+    input[type=range] { flex: 1; accent-color: var(--green); height: 2px; }
+    .torch-row { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--fg2); margin-bottom: 6px; }
 
     #recv-start-prompt {
       position: absolute;
@@ -976,10 +1005,15 @@
         <video id="recv-video" autoplay playsinline muted></video>
         <canvas id="recv-scan-canvas"></canvas>
         <div id="recv-scan-overlay">
-          <div class="frame">
+          <div id="recv-scan-box">
             <div class="c2"></div>
           </div>
         </div>
+        <div id="recv-cam-bar">
+          <button class="btn" id="btn-recv-cam-prev">◀</button>
+          <button class="btn" id="btn-recv-cam-next">▶</button>
+        </div>
+        <div id="recv-scan-legend"><b>■ within frame</b> = scanned region</div>
 
         <div id="recv-start-prompt">
           <div id="recv-err-log"
@@ -1018,6 +1052,39 @@
         </div>
       </div>
       <div id="recv-sidebar">
+        <div class="sect" id="recv-cam-sect" style="display:none">
+          <div class="sect-title">Camera</div>
+          <select id="recv-cam-device" style="background:var(--bg);border:1px solid var(--border);color:var(--fg);font-family:var(--mono);font-size:11px;padding:7px 9px;width:100%;outline:none;margin-bottom:6px"></select>
+          <div class="ctl-row">
+            <span class="ctl-label">Resolution</span>
+            <select id="recv-cam-res" style="background:var(--bg);border:1px solid var(--border);color:var(--fg);font-family:var(--mono);font-size:11px;padding:7px 9px;margin:0;flex:1">
+              <option value="720">720p · fast</option>
+              <option value="1080">1080p</option>
+              <option value="2160">4K</option>
+              <option value="max" selected>Max</option>
+            </select>
+          </div>
+          <div class="ctl-row">
+            <span class="ctl-label">Scan area</span>
+            <input type="range" id="recv-cam-region" min="20" max="100" value="85">
+            <span class="ctl-val" id="recv-cam-region-val">85%</span>
+          </div>
+          <div class="ctl-row">
+            <span class="ctl-label">Decode size</span>
+            <input type="range" id="recv-cam-side" min="640" max="2600" step="60" value="1600">
+            <span class="ctl-val" id="recv-cam-side-val">1600</span>
+          </div>
+          <button class="btn" id="btn-recv-native" style="width:100%;font-size:10px;margin-bottom:8px">NATIVE DECODE (FULL RES · SLOW)</button>
+          <div class="ctl-row" id="recv-cam-zoom-row" style="display:none">
+            <span class="ctl-label">Zoom</span>
+            <input type="range" id="recv-cam-zoom">
+            <span class="ctl-val" id="recv-cam-zoom-val">—</span>
+          </div>
+          <div class="torch-row" id="recv-cam-torch-row" style="display:none">
+            <input type="checkbox" id="recv-cam-torch"><label for="recv-cam-torch">TORCH / FLASHLIGHT</label>
+          </div>
+          <div class="hint" id="recv-cam-info">—</div>
+        </div>
         <div class="sect">
           <div class="sect-title">Progress</div>
           <div class="prog-pct" id="recv-pct">0%</div>
@@ -1078,6 +1145,7 @@
 
   <!-- ═══ JS ═══ -->
   <script src="jsQR.js"></script>
+  <script src="qcam.js"></script>
   <script>
     // ── Service Worker Registration ──────────────────────────────────
     if ('serviceWorker' in navigator) {
@@ -1407,8 +1475,7 @@
     }
 
     function recvFinalize() {
-      R.scanning = false;
-      cancelAnimationFrame(R.raf);
+      R.done = true;
 
       var parts = [];
       for (var i = 1; i < R.totalChunks; i++) parts.push(R.chunks[i]);
@@ -1447,54 +1514,106 @@
       });
     }
 
-    // Camera + scan loop
+    // Camera + scan loop (qcam module: WYSIWYG + device switching + quality)
+    let qcam = null;
+
+    function setupQCam() {
+      qcam = new QCam({
+        video: document.getElementById('recv-video'),
+        canvas: document.getElementById('recv-scan-canvas'),
+        overlay: document.getElementById('recv-scan-overlay'),
+        frame: document.getElementById('recv-scan-box'),
+        region: 0.85,
+        maxScanSide: 1600,
+        preset: 'max',
+        onDecode: function (text) {
+          if (R.done) return;
+          var f = recvParseFrame(text);
+          if (f) recvReceiveChunk(f);
+        },
+        onState: function (s) {
+          var sel = document.getElementById('recv-cam-device');
+          var options = s.devices.map(function (d, i) {
+            var label = d.label || ('Camera ' + (i + 1));
+            return '<option value="' + i + '" ' + (i === s.deviceIndex ? 'selected' : '') + '>' + label + '</option>';
+          }).join('');
+          if (sel.innerHTML !== options) sel.innerHTML = options;
+
+          document.getElementById('recv-cam-info').textContent = s.width
+            ? s.width + '×' + s.height + ' @ ' + (s.fps ? s.fps.toFixed(1) : '?') + ' fps · decode ' + (s.maxSide ? s.maxSide + 'px' : 'native')
+            : '—';
+
+          var zrow = document.getElementById('recv-cam-zoom-row');
+          if (s.zoomCaps) {
+            zrow.style.display = 'flex';
+            var zi = document.getElementById('recv-cam-zoom');
+            zi.min = s.zoomCaps.min; zi.max = s.zoomCaps.max; zi.step = s.zoomCaps.step;
+            if (!zi.value) zi.value = s.zoomCaps.min;
+            document.getElementById('recv-cam-zoom-val').textContent = (+zi.value).toFixed(1);
+          } else {
+            zrow.style.display = 'none';
+          }
+          document.getElementById('recv-cam-torch-row').style.display = s.torchAvail ? 'flex' : 'none';
+          document.getElementById('recv-cam-torch').checked = s.torch;
+        }
+      });
+
+      document.getElementById('recv-cam-device').addEventListener('change', function (e) {
+        var dev = qcam.devices[+e.target.value];
+        if (dev && dev.deviceId !== qcam.currentDeviceId) qcam.start(dev.deviceId).catch(showRecvErr);
+      });
+      document.getElementById('recv-cam-res').addEventListener('change', function (e) { qcam.setPreset(e.target.value); });
+      document.getElementById('recv-cam-region').addEventListener('input', function (e) {
+        document.getElementById('recv-cam-region-val').textContent = e.target.value + '%';
+        qcam.setRegion(+e.target.value / 100);
+      });
+      document.getElementById('recv-cam-side').addEventListener('input', function (e) {
+        document.getElementById('recv-cam-side-val').textContent = e.target.value;
+        qcam.setMaxSide(+e.target.value);
+      });
+      document.getElementById('btn-recv-native').addEventListener('click', function () {
+        var b = document.getElementById('btn-recv-native');
+        var on = b.classList.toggle('pri');
+        qcam.setMaxSide(on ? 0 : +document.getElementById('recv-cam-side').value);
+      });
+      document.getElementById('recv-cam-zoom').addEventListener('input', function (e) {
+        document.getElementById('recv-cam-zoom-val').textContent = (+e.target.value).toFixed(1);
+        qcam.setZoom(+e.target.value);
+      });
+      document.getElementById('recv-cam-torch').addEventListener('change', function (e) { qcam.setTorch(e.target.checked); });
+      document.getElementById('btn-recv-cam-prev').addEventListener('click', function () { qcam.cycle(-1).catch(showRecvErr); });
+      document.getElementById('btn-recv-cam-next').addEventListener('click', function () { qcam.cycle(1).catch(showRecvErr); });
+
+      new ResizeObserver(function () { if (qcam && qcam._layout) qcam._layout(); })
+        .observe(document.getElementById('recv-video'));
+      window.addEventListener('resize', function () { if (qcam && qcam._layout) qcam._layout(); });
+    }
+
+    function showRecvErr(e) {
+      var errEl = document.getElementById('recv-err-log');
+      errEl.textContent = e && e.message ? e.message : String(e);
+      errEl.style.display = 'block';
+    }
+
     function recvStartCamera() {
       var errEl = document.getElementById('recv-err-log');
       errEl.style.display = 'none';
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        errEl.textContent = 'Camera API unavailable (Insecure context?)';
+      if (!qcam) setupQCam();
+      return qcam.start().then(function () {
+        document.getElementById('recv-start-prompt').style.display = 'none';
+        document.getElementById('recv-cam-sect').style.display = '';
+        document.getElementById('recv-cam-bar').style.display = 'flex';
+        document.getElementById('recv-scan-legend').style.display = 'block';
+        var vid = document.getElementById('recv-video');
+        var box = document.getElementById('recv-scan-box');
+        var reveal = function () { box.style.visibility = 'visible'; qcam._layout(); };
+        vid.addEventListener('loadedmetadata', function () { reveal(); }, { once: true });
+        if (vid.videoWidth) reveal();
+      }).catch(function (e) {
+        errEl.textContent = 'Camera error: ' + e.message;
         errEl.style.display = 'block';
-        return Promise.reject(new Error('No camera API'));
-      }
-
-      return navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-        .catch(function () {
-          return navigator.mediaDevices.getUserMedia({ video: true });
-        })
-        .then(function (stream) {
-          var vid = document.getElementById('recv-video');
-          vid.srcObject = stream;
-          return vid.play();
-        })
-        .then(function () {
-          document.getElementById('recv-start-prompt').style.display = 'none';
-          R.scanning = true;
-          recvLoop();
-        })
-        .catch(function (e) {
-          errEl.textContent = 'Camera error: ' + e.message;
-          errEl.style.display = 'block';
-          console.error(e);
-        });
-    }
-
-    function recvLoop() {
-      if (!R.scanning) return;
-      var vid = document.getElementById('recv-video');
-      var cvs = document.getElementById('recv-scan-canvas');
-      if (vid.readyState === vid.HAVE_ENOUGH_DATA && vid.videoWidth > 0) {
-        cvs.width = vid.videoWidth; cvs.height = vid.videoHeight;
-        var ctx = cvs.getContext('2d');
-        ctx.drawImage(vid, 0, 0);
-        var img = ctx.getImageData(0, 0, cvs.width, cvs.height);
-        var result = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-        if (result) {
-          var f = recvParseFrame(result.data);
-          if (f) recvReceiveChunk(f);
-        }
-      }
-      R.raf = requestAnimationFrame(recvLoop);
+        console.error(e);
+      });
     }
 
     document.getElementById('btn-cam').addEventListener('click', function () {
@@ -1502,13 +1621,8 @@
     });
 
     document.getElementById('btn-recv-clear').addEventListener('click', function () {
-      R.scanning = false;
-      cancelAnimationFrame(R.raf);
-      var vid = document.getElementById('recv-video');
-      if (vid.srcObject) {
-        vid.srcObject.getTracks().forEach(function (t) { t.stop(); });
-        vid.srcObject = null;
-      }
+      if (qcam) qcam.stop();
+      R.done = false;
       R.sessionId = null; R.totalChunks = 0; R.manifest = null;
       R.chunks = {}; R.received = 0; R.dupes = 0;
       R.bytesRx = 0; R.lastRateTs = null; R.lastRateBytes = 0; R.rate = 0;
@@ -1527,6 +1641,9 @@
       document.getElementById('recv-upload-status').style.display = 'none';
       document.getElementById('recv-start-prompt').style.display = '';
       document.getElementById('recv-err-log').style.display = 'none';
+      document.getElementById('recv-scan-box').style.visibility = 'hidden';
+      document.getElementById('recv-cam-bar').style.display = 'none';
+      document.getElementById('recv-scan-legend').style.display = 'none';
     });
   </script>
 

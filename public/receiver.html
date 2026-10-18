@@ -30,28 +30,32 @@ header {
 
 main { flex:1; display:flex; overflow:hidden; }
 
-/* Camera */
-#cam-area { flex:1; position:relative; background:#000; display:flex; align-items:center; justify-content:center; }
-video { width:100%; height:100%; object-fit:cover; }
+/* Camera — WYSIWYG: contain, never crop. Scanned region == visible region. */
+#cam-area { flex:1; position:relative; background:#000; overflow:hidden; }
+#video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
 canvas#scan-canvas { display:none; }
+#scan-overlay { position:absolute; inset:0; pointer-events:none; }
+#scan-box { position:absolute; visibility:hidden; }
+#scan-box::before, #scan-box::after,
+#scan-box .c2::before, #scan-box .c2::after {
+  content:''; position:absolute; width:20px; height:20px; border-color:var(--green); border-style:solid;
+}
+#scan-box::before { top:0; left:0; border-width:2px 0 0 2px; }
+#scan-box::after  { top:0; right:0; border-width:2px 2px 0 0; }
+#scan-box .c2::before { bottom:0; left:0; border-width:0 0 2px 2px; }
+#scan-box .c2::after  { bottom:0; right:0; border-width:0 2px 2px 0; }
 
-/* Scan frame overlay */
-#scan-overlay {
-  position:absolute; inset:0; pointer-events:none;
-  display:flex; align-items:center; justify-content:center;
+/* On-camera controls */
+#cam-bar {
+  position:absolute; right:14px; bottom:14px; display:none; gap:8px;
 }
-.frame {
-  width:min(50vw, 50vh); height:min(50vw, 50vh);
-  position:relative;
+#cam-bar .btn { background:rgba(0,0,0,.6); }
+#scan-legend {
+  position:absolute; left:14px; bottom:14px; display:none;
+  font-size:10px; color:var(--fg3); background:rgba(0,0,0,.6);
+  padding:4px 8px; border:1px solid var(--border);
 }
-.frame::before, .frame::after,
-.frame .c2::before, .frame .c2::after {
-  content:''; position:absolute; width:20px; height:20px; border-color:var(--fg); border-style:solid;
-}
-.frame::before { top:0; left:0; border-width:2px 0 0 2px; }
-.frame::after  { top:0; right:0; border-width:2px 2px 0 0; }
-.frame .c2::before { bottom:0; left:0; border-width:0 0 2px 2px; }
-.frame .c2::after  { bottom:0; right:0; border-width:0 2px 2px 0; }
+#scan-legend b { color:var(--green); font-weight:600; }
 
 /* Prompt */
 #start-prompt {
@@ -109,12 +113,21 @@ canvas#scan-canvas { display:none; }
 }
 .hint { font-size:10px; color:var(--fg3); line-height:1.6; }
 
-input[type=text] {
+input[type=text], select {
   background:var(--bg); border:1px solid var(--border);
   color:var(--fg); font-family:var(--mono); font-size:11px;
   padding:7px 9px; width:100%; outline:none; margin-bottom:6px;
 }
-input[type=text]:focus { border-color:var(--fg2); }
+input[type=text]:focus, select:focus { border-color:var(--fg2); }
+select { appearance:none; cursor:pointer; }
+
+.ctl-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.ctl-row .btn { padding:6px 10px; font-size:10px; }
+.ctl-label { font-size:9px; color:var(--fg3); letter-spacing:1px; text-transform:uppercase; width:88px; flex-shrink:0; }
+.ctl-val { font-size:10px; color:var(--fg2); width:58px; text-align:right; flex-shrink:0; }
+input[type=range] { flex:1; accent-color:var(--green); height:2px; }
+.torch-row { display:flex; align-items:center; gap:6px; font-size:10px; color:var(--fg2); margin-bottom:6px; }
+#btn-clear { margin-top:12px; width:100%; }
 </style>
 </head>
 <body>
@@ -130,14 +143,20 @@ input[type=text]:focus { border-color:var(--fg2); }
   <div id="cam-area">
     <video id="video" autoplay playsinline muted></video>
     <canvas id="scan-canvas"></canvas>
-    <div id="scan-overlay"><div class="frame"><div class="c2"></div></div></div>
+    <div id="scan-overlay"><div id="scan-box"><div class="c2"></div></div></div>
+
+    <div id="cam-bar">
+      <button class="btn" id="btn-cam-prev">◀</button>
+      <button class="btn" id="btn-cam-next">▶</button>
+    </div>
+    <div id="scan-legend"><b>■ within frame</b> = scanned region</div>
 
     <div id="start-prompt">
       <div id="err-log" style="color:var(--red);font-size:12px;margin-bottom:10px;display:none;background:rgba(248,113,113,.1);padding:8px;border:1px solid var(--red)"></div>
       <div style="font-size:11px;color:var(--fg3);letter-spacing:2px">POINT CAMERA AT SENDER SCREEN</div>
       <button class="btn pri" id="btn-cam">START CAMERA</button>
       <div class="hint" style="max-width:240px;text-align:center;margin-top:8px">
-        Android Chrome: grant camera permission when prompted.
+        Camera requires HTTPS or localhost. Grant permission when prompted.
       </div>
     </div>
 
@@ -154,6 +173,40 @@ input[type=text]:focus { border-color:var(--fg2); }
   </div>
 
   <div id="sidebar">
+
+    <div class="sect" id="cam-sect" style="display:none">
+      <div class="sect-title">Camera</div>
+      <select id="cam-device"></select>
+      <div class="ctl-row">
+        <span class="ctl-label">Resolution</span>
+        <select id="cam-res" style="margin:0">
+          <option value="720">720p · fast</option>
+          <option value="1080">1080p</option>
+          <option value="2160">4K</option>
+          <option value="max" selected>Max</option>
+        </select>
+      </div>
+      <div class="ctl-row">
+        <span class="ctl-label">Scan area</span>
+        <input type="range" id="cam-region" min="20" max="100" value="85">
+        <span class="ctl-val" id="cam-region-val">85%</span>
+      </div>
+      <div class="ctl-row">
+        <span class="ctl-label">Decode size</span>
+        <input type="range" id="cam-side" min="640" max="2600" step="60" value="1600">
+        <span class="ctl-val" id="cam-side-val">1600</span>
+      </div>
+      <button class="btn" id="btn-native" style="width:100%;font-size:10px;margin-bottom:8px">NATIVE DECODE (FULL RES · SLOW)</button>
+      <div class="ctl-row" id="cam-zoom-row" style="display:none">
+        <span class="ctl-label">Zoom</span>
+        <input type="range" id="cam-zoom">
+        <span class="ctl-val" id="cam-zoom-val">—</span>
+      </div>
+      <div class="torch-row" id="cam-torch-row" style="display:none">
+        <input type="checkbox" id="cam-torch"><label for="cam-torch">TORCH / FLASHLIGHT</label>
+      </div>
+      <div class="hint" id="cam-info">—</div>
+    </div>
 
     <div class="sect">
       <div class="sect-title">Progress</div>
@@ -183,13 +236,14 @@ input[type=text]:focus { border-color:var(--fg2); }
     <div class="sect">
       <div class="sect-title">Session</div>
       <div style="font-size:11px;color:var(--fg2)" id="sid-info">awaiting manifest…</div>
-      <button class="btn danger" id="btn-clear" style="margin-top:12px;width:100%">✕ CLEAR</button>
+      <button class="btn warn" id="btn-clear">✕ CLEAR</button>
     </div>
 
   </div>
 </main>
 
 <script src="jsQR.js"></script>
+<script src="qcam.js"></script>
 <script>
 
 // ── Util ──────────────────────────────────────────────────────────
@@ -210,7 +264,7 @@ const R = {
   sessionId:null, totalChunks:0, manifest:null,
   chunks:{}, received:0, dupes:0,
   bytesRx:0, lastRateTs:null, lastRateBytes:0, rate:0,
-  scanning:false, raf:null
+  qcam:null, done:false
 };
 
 // ── Parse frame ───────────────────────────────────────────────────
@@ -274,8 +328,7 @@ function updateUI(last) {
 }
 
 async function finalize() {
-  R.scanning=false;
-  cancelAnimationFrame(R.raf);
+  R.done = true;
   document.getElementById('scan-dot').className='';
   document.getElementById('scan-label').textContent='complete';
 
@@ -302,13 +355,10 @@ async function finalize() {
     const status = document.getElementById('upload-status');
     status.textContent = "Uploading...";
     status.style.display = 'block';
-    
     try {
       const response = await fetch('/upload', {
         method: 'POST',
-        headers: {
-          'X-Filename': R.manifest?.filename ?? 'received_file'
-        },
+        headers: { 'X-Filename': R.manifest?.filename ?? 'received_file' },
         body: ab
       });
       if (response.ok) status.textContent = "Upload successful! Check 'received' folder on server.";
@@ -319,69 +369,126 @@ async function finalize() {
   };
 }
 
-// ── Camera + scan loop ────────────────────────────────────────────
-async function startCamera() {
+// ── Camera (qcam) ─────────────────────────────────────────────────
+function setupQCam() {
+  R.qcam = new QCam({
+    video:   document.getElementById('video'),
+    canvas:  document.getElementById('scan-canvas'),
+    overlay: document.getElementById('scan-overlay'),
+    frame:   document.getElementById('scan-box'),
+    region: 0.85,
+    maxScanSide: 1600,
+    preset: 'max',
+    onDecode: async (text) => {
+      if (R.done) return;
+      const f = parseFrame(text);
+      if (f) {
+        document.getElementById('scan-dot').className='active';
+        setTimeout(()=>{ if(!R.sessionId) document.getElementById('scan-dot').className = R.qcam && R.qcam.scanning ? 'active':''; }, 120);
+        await receiveChunk(f);
+      }
+    },
+    onState: (s) => {
+      // Populate device select
+      const sel = document.getElementById('cam-device');
+      const options = s.devices.map((d,i) => {
+        const label = d.label || ('Camera ' + (i+1));
+        return `<option value="${i}" ${i===s.deviceIndex?'selected':''}>${label}</option>`;
+      }).join('');
+      if (sel.innerHTML !== options) sel.innerHTML = options;
+
+      document.getElementById('cam-info').textContent = s.width
+        ? `${s.width}×${s.height} @ ${s.fps ? s.fps.toFixed(1) : '?'} fps · decode ${s.maxSide ? s.maxSide + 'px' : 'native'}`
+        : '—';
+
+      // Zoom control visibility + range
+      const zrow = document.getElementById('cam-zoom-row');
+      if (s.zoomCaps) {
+        zrow.style.display = 'flex';
+        const zi = document.getElementById('cam-zoom');
+        zi.min = s.zoomCaps.min; zi.max = s.zoomCaps.max; zi.step = s.zoomCaps.step;
+        if (!zi.value) zi.value = s.zoomCaps.min;
+        document.getElementById('cam-zoom-val').textContent = (+zi.value).toFixed(1);
+      } else {
+        zrow.style.display = 'none';
+      }
+      document.getElementById('cam-torch-row').style.display = s.torchAvail ? 'flex' : 'none';
+      document.getElementById('cam-torch').checked = s.torch;
+    }
+  });
+
+  // Sidebar wiring
+  document.getElementById('cam-device').addEventListener('change', e => {
+    const dev = R.qcam.devices[+e.target.value];
+    if (dev && dev.deviceId !== R.qcam.currentDeviceId) R.qcam.start(dev.deviceId).catch(showErr);
+  });
+  document.getElementById('cam-res').addEventListener('change', e => R.qcam.setPreset(e.target.value));
+  document.getElementById('cam-region').addEventListener('input', e => {
+    document.getElementById('cam-region-val').textContent = e.target.value + '%';
+    R.qcam.setRegion(+e.target.value / 100);
+  });
+  document.getElementById('cam-side').addEventListener('input', e => {
+    document.getElementById('cam-side-val').textContent = e.target.value;
+    R.qcam.setMaxSide(+e.target.value);
+  });
+  document.getElementById('btn-native').addEventListener('click', () => {
+    const b = document.getElementById('btn-native');
+    const on = b.classList.toggle('pri');
+    R.qcam.setMaxSide(on ? 0 : +document.getElementById('cam-side').value);
+  });
+  document.getElementById('cam-zoom').addEventListener('input', e => {
+    document.getElementById('cam-zoom-val').textContent = (+e.target.value).toFixed(1);
+    R.qcam.setZoom(+e.target.value);
+  });
+  document.getElementById('cam-torch').addEventListener('change', e => R.qcam.setTorch(e.target.checked));
+
+  // On-camera controls
+  document.getElementById('btn-cam-prev').addEventListener('click', () => R.qcam.cycle(-1).catch(showErr));
+  document.getElementById('btn-cam-next').addEventListener('click', () => R.qcam.cycle(1).catch(showErr));
+
+  // Keep overlay mapped on any layout change (rotation, window resize, fullscreen)
+  new ResizeObserver(() => R.qcam && R.qcam._layout && R.qcam._layout()).observe(document.getElementById('video'));
+  window.addEventListener('resize', () => R.qcam && R.qcam._layout && R.qcam._layout());
+}
+
+function showErr(e) {
   const errEl = document.getElementById('err-log');
-  errEl.style.display = 'none';
-  
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    errEl.textContent = "Camera API unavailable (Insecure context?)";
-    errEl.style.display = 'block';
-    return;
-  }
+  errEl.textContent = e && e.message ? e.message : String(e);
+  errEl.style.display = 'block';
+}
 
+async function startCamera() {
+  document.getElementById('err-log').style.display = 'none';
+  if (!R.qcam) setupQCam();
   try {
-    const constraints = { video: { facingMode: 'environment' }, audio: false };
-    const stream = await navigator.mediaDevices.getUserMedia(constraints).catch(async () => {
-      // Fallback to any camera if 'environment' fails
-      return await navigator.mediaDevices.getUserMedia({ video: true });
-    });
-
-    const vid = document.getElementById('video');
-    vid.srcObject = stream;
-    await vid.play();
+    await R.qcam.start();
     document.getElementById('start-prompt').style.display = 'none';
+    document.getElementById('cam-sect').style.display = '';
+    document.getElementById('cam-bar').style.display = 'flex';
+    document.getElementById('scan-legend').style.display = 'block';
     document.getElementById('scan-dot').className = 'active';
     document.getElementById('scan-label').textContent = 'scanning';
-    R.scanning = true;
-    loop();
-  } catch (e) {
-    errEl.textContent = "Camera error: " + e.message;
-    errEl.style.display = 'block';
-    console.error(e);
-  }
-}
-
-async function loop() {
-  if (!R.scanning) return;
-  const vid=document.getElementById('video');
-  const cvs=document.getElementById('scan-canvas');
-  if (vid.readyState===vid.HAVE_ENOUGH_DATA && vid.videoWidth>0) {
-    cvs.width=vid.videoWidth; cvs.height=vid.videoHeight;
-    const ctx=cvs.getContext('2d');
-    ctx.drawImage(vid,0,0);
-    const img=ctx.getImageData(0,0,cvs.width,cvs.height);
-    const result = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-    if (result) {
-      const f = parseFrame(result.data);
-      if (f) await receiveChunk(f);
+    // Wait first frame, then reveal frame overlay
+    document.getElementById('video').addEventListener('loadedmetadata', () => {
+      document.getElementById('scan-box').style.visibility = 'visible';
+      R.qcam._layout();
+    }, { once:true });
+    if (document.getElementById('video').videoWidth) {
+      document.getElementById('scan-box').style.visibility = 'visible';
+      R.qcam._layout();
     }
+  } catch (e) {
+    showErr(e);
   }
-  R.raf=requestAnimationFrame(loop);
 }
 
-document.getElementById('btn-cam').addEventListener('click',()=>{
-  startCamera().catch(e=>alert('Camera error: '+e.message));
-});
+document.getElementById('btn-cam').addEventListener('click', startCamera);
 
 document.getElementById('btn-clear').addEventListener('click', ()=>{
-  R.scanning=false;
-  cancelAnimationFrame(R.raf);
-  const vid=document.getElementById('video');
-  if(vid.srcObject){vid.srcObject.getTracks().forEach(t=>t.stop());vid.srcObject=null;}
+  if (R.qcam) R.qcam.stop();
   R.sessionId=null; R.totalChunks=0; R.manifest=null;
   R.chunks={}; R.received=0; R.dupes=0;
-  R.bytesRx=0; R.lastRateTs=null; R.lastRateBytes=0; R.rate=0;
+  R.bytesRx=0; R.lastRateTs=null; R.lastRateBytes=0; R.rate=0; R.done=false;
   document.getElementById('pct').textContent='0%';
   document.getElementById('prog-fill').style.width='0';
   document.getElementById('prog-sub').textContent='waiting for manifest\u2026';
@@ -397,6 +504,9 @@ document.getElementById('btn-clear').addEventListener('click', ()=>{
   document.getElementById('upload-status').style.display='none';
   document.getElementById('start-prompt').style.display='';
   document.getElementById('err-log').style.display='none';
+  document.getElementById('scan-box').style.visibility='hidden';
+  document.getElementById('cam-bar').style.display='none';
+  document.getElementById('scan-legend').style.display='none';
   document.getElementById('scan-dot').className='';
   document.getElementById('scan-label').textContent='idle';
 });
@@ -405,7 +515,7 @@ document.getElementById('btn-clear').addEventListener('click', ()=>{
 window.addEventListener('load', () => {
   startCamera().catch(err => {
     console.log('Auto-start failed, showing prompt:', err);
-    document.getElementById('start-prompt').style.display = 'flex';
+    showErr(err);
   });
 });
 </script>

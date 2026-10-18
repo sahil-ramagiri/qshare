@@ -1,9 +1,10 @@
-const CACHE_NAME = 'qshare-v1';
+const CACHE_NAME = 'qshare-v2';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './sender.html',
   './receiver.html',
+  './qcam.js',
   './jsQR.js',
   './manifest.json',
   'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',

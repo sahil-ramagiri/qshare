@@ -90,6 +90,7 @@ public/
   index.html         # Landing page (send/receive toggle, offline-ready)
   sender.html        # Standalone sender
   receiver.html      # Standalone receiver
+  qcam.js            # WYSIWYG camera capture module (device switch, quality, scan region)
   jsQR.js            # QR scanner library (local)
   sw.js              # Service worker for offline caching
   manifest.json      # PWA manifest
