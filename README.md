@@ -29,6 +29,26 @@ If `cert.pem` and `key.pem` exist, the server automatically switches to HTTPS.
 PORT=8080 python3 main.py
 ```
 
+### Share a local file automatically
+
+Pass a path to a local file and the sender page will load it from the server and
+start playing on its own — no file picker needed. Handy when the machine running
+the server is the one showing the QR codes.
+
+```bash
+python3 main.py ~/Downloads/notes.pdf
+```
+
+The server exposes the file through two endpoints:
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /send-info` | JSON metadata (`enabled`, `filename`, `size`) for the shared file |
+| `GET /send-file` | Raw bytes of the shared file |
+
+The sender pages (`/` and `/sender.html`) call these on load. Without a file
+argument the endpoints report `enabled: false` and the normal picker is used.
+
 ---
 
 ## Pages
@@ -85,7 +105,7 @@ Android Chrome blocks the camera on non-localhost HTTP. **Use HTTPS.**
 ## Project Structure
 
 ```
-main.py              # Unified server (HTTP/HTTPS + upload endpoint)
+main.py              # Unified server (HTTP/HTTPS + upload + optional shared file)
 public/
   index.html         # Landing page (send/receive toggle, offline-ready)
   sender.html        # Standalone sender

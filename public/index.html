@@ -1295,7 +1295,7 @@
 
     function sendLoadFile(file) {
       sendPause();
-      file.arrayBuffer().then(function (ab) {
+      return file.arrayBuffer().then(function (ab) {
         S.buf = new Uint8Array(ab);
         S.sessionId = randomHex(4);
         S.chunkSize = parseInt(document.getElementById('chunk-size').value);
@@ -1645,6 +1645,34 @@
       document.getElementById('recv-cam-bar').style.display = 'none';
       document.getElementById('recv-scan-legend').style.display = 'none';
     });
+
+    // ── Optional file served by main.py ────────────────────────────
+    // When the server is started with a file path, load it, switch to the
+    // sender view, and start playing so this browser just shows the QR chunks.
+    function loadServerFile() {
+      return fetch('/send-info', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (meta) {
+          if (!meta || !meta.enabled) return;
+          return fetch('/send-file', { cache: 'no-store' })
+            .then(function (r) {
+              if (!r.ok) throw new Error('HTTP ' + r.status);
+              return r.blob();
+            })
+            .then(function (blob) {
+              setMode('send');
+              return sendLoadFile(new File([blob], meta.filename, { type: 'application/octet-stream' }));
+            })
+            .then(function () {
+              document.getElementById('mode-tag').textContent = 'SID ' + S.sessionId + ' \u00b7 server';
+              sendPlay();
+            });
+        })
+        .catch(function (e) {
+          console.warn('qshare: could not load server file', e);
+        });
+    }
+    window.addEventListener('load', loadServerFile);
   </script>
 
 </body>

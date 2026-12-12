@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qshare-v2';
+const CACHE_NAME = 'qshare-v3';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -28,6 +28,14 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
+  // Never cache dynamic server endpoints: the shared file can change between
+  // runs and uploads are stateful. Let the browser talk to the server directly.
+  const isDynamic = url.pathname === '/send-info'
+    || url.pathname === '/send-file'
+    || url.pathname === '/upload';
+  if (event.request.method !== 'GET' || isDynamic) return;
+
   event.respondWith(
     caches.match(event.request).then(cached => {
       if (cached) return cached;

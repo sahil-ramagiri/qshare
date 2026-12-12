@@ -403,6 +403,35 @@ document.getElementById('btn-clear').addEventListener('click', ()=>{
   ['btn-play','btn-pause','btn-reset','btn-jump','btn-replay','btn-clear'].forEach(id => document.getElementById(id).disabled=true);
   document.getElementById('file-input').value='';
 });
+
+// ── Optional file served by main.py ───────────────────────────────
+// When the server is started with a file path, load it here and start
+// playing immediately so this browser just displays the QR chunks.
+async function loadServerFile() {
+  let meta;
+  try {
+    const info = await fetch('/send-info', { cache: 'no-store' });
+    if (!info.ok) return;
+    meta = await info.json();
+  } catch (e) {
+    return;
+  }
+  if (!meta || !meta.enabled) return;
+
+  document.getElementById('sid-label').textContent = 'loading server file\u2026';
+  try {
+    const resp = await fetch('/send-file', { cache: 'no-store' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const blob = await resp.blob();
+    await loadFile(new File([blob], meta.filename, { type: 'application/octet-stream' }));
+    document.getElementById('sid-label').textContent = 'SID ' + S.sessionId + ' \u00b7 server';
+    play();
+  } catch (e) {
+    console.warn('qshare: could not load server file', e);
+    document.getElementById('sid-label').textContent = 'server file error';
+  }
+}
+window.addEventListener('load', loadServerFile);
 </script>
 </body>
 </html>
